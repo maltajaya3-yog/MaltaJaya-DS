@@ -1,0 +1,4 @@
+issue_type,kategori,kode,kode_raw,nama_barang,harga_jual,detail,source_sheet,source_row
+MISSING_HARGA,PATUNG,TMP-PTG-001,,CONTOH PATUNG MARIA 30CM DEMO,,Harga kosong (contoh sintetis),PATUNG,201
+OUTLIER_HARGA_NON_500,SALIB,DK0101W20,DK0101W20,CONTOH SALIB DINDING 20CM DEMO,53700.0,Bukan kelipatan 500 (contoh sintetis),SALIB,202
+SIZE_MISMATCH_KODE_VS_NAMA,PATUNG,PM0102E25,PM0102E25,CONTOH PATUNG MARIA 20CM DEMO,75000.0,Angka ukuran pada kode berbeda dari nama (contoh sintetis),PATUNG,203

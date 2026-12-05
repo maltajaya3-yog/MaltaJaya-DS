@@ -1,0 +1,32 @@
+[theme]
+base = "light"
+primaryColor = "#0078D4"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F5F5"
+codeBackgroundColor = "#F3F3F3"
+textColor = "#1A1A1A"
+linkColor = "#0078D4"
+borderColor = "#E0E0E0"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "6px"
+buttonRadius = "6px"
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 14
+chartCategoricalColors = ["#0078D4", "#D83B01", "#FFB900", "#107C10", "#8764B8", "#00B7C3"]
+blueColor = "#0078D4"
+greenColor = "#107C10"
+redColor = "#E81123"
+yellowColor = "#FFB900"
+orangeColor = "#D83B01"
+violetColor = "#8764B8"
+grayColor = "#737373"
+dataframeBorderColor = "#E0E0E0"
+dataframeHeaderBackgroundColor = "#F5F5F5"
+
+[theme.sidebar]
+backgroundColor = "#F7F7F8"
+secondaryBackgroundColor = "#EBEBEB"
+borderColor = "#E0E0E0"
+primaryColor = "#0078D4"

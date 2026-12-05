@@ -1,0 +1,26 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Environment & Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Office temporary lock files
+~$*.xlsx
+~$*.docx
+
+# Raw & Real UMKM Operational Data (Privacy policy - Capstone A26-CS197)
+# Jangan commit data riil UMKM (nama karyawan, gaji, rekening bank, data pelanggan) ke repo publik!
+*.xlsx
+KENAN.xlsx
+KENAN - Copy.xlsx
+KENAN Processed.xlsx
+data/raw/
+data/processed/
+data/review/

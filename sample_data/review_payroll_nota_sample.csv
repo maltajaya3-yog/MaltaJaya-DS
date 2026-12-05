@@ -1,0 +1,4 @@
+source_sheet,cell_ref,issue_type,nama_karyawan,nilai,formula,detail
+Sheet1,CT130,FORMULA_ERROR,,#REF!,=#REF!-CN102,Contoh temuan formula #REF! sintetis
+Sheet1,G17,ANOMALI_ABSENSI_MINGGU,KARYAWAN DEMO 04,1.5,1.5,Contoh anomali kehadiran hari Minggu sintetis
+Sheet2,C8,ISSUE_ITEM_NOTA,,CONTOH ITEM NOTA,,Kode produk kosong pada nota sampel (sintetis)

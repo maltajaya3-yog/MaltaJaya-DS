@@ -1,0 +1,147 @@
+"""Data source management, Excel/CSV uploader, and Data Dictionary viewer."""
+
+import pandas as pd
+import streamlit as st
+
+from utils.data import get_master_produk
+from utils.operational_data import (
+    DATASET_SPECS,
+    get_dataset,
+    load_data_dictionary_markdown,
+    parse_uploaded_csv,
+    parse_uploaded_workbook,
+)
+
+st.caption(
+    "Unggah `KENAN Processed.xlsx` atau file CSV terpisah untuk sesi privat, "
+    "atau pelajari kamus data hasil wrangling."
+)
+
+if "uploaded_datasets" not in st.session_state:
+    st.session_state["uploaded_datasets"] = {}
+
+tab_upload, tab_status, tab_dict = st.tabs(
+    ["Unggah data sesi", "Status sumber data", "Data dictionary"]
+)
+
+with tab_upload:
+    col_xlsx, col_csv = st.columns(2)
+
+    with col_xlsx:
+        with st.container(border=True):
+            st.subheader("Unggah workbook Excel terproses")
+            st.caption(
+                "Mendukung `KENAN Processed.xlsx` (sheet `MASTER_PRODUK_CLEAN`, "
+                "`ABSENSI_CLEAN`, `PAYROLL_CLEAN`, `NOTA_SAMPLE_CLEAN`, `REVIEW_*`, "
+                "`WRANGLING_SUMMARY`, serta opsional `PIUTANG_CLEAN`, `MUTASI_STOK_CLEAN`, `KAS_BULANAN_CLEAN`)."
+            )
+            xlsx_file = st.file_uploader(
+                "Pilih file Excel (.xlsx)",
+                type=["xlsx"],
+                key="upload_xlsx_workbook",
+            )
+            if xlsx_file is not None:
+                if st.button(
+                    "Muat workbook ke sesi aktif",
+                    type="primary",
+                    icon=":material/upload:",
+                ):
+                    with st.spinner("Memvalidasi sheet dan kolom workbook..."):
+                        try:
+                            loaded, warns = parse_uploaded_workbook(xlsx_file.getvalue())
+                        except Exception as exc:
+                            st.error(f"Gagal membaca file Excel: {exc}")
+                        else:
+                            if not loaded:
+                                st.error(
+                                    "Tidak ada sheet terproses yang cocok di workbook ini. "
+                                    "Pastikan mengunggah `KENAN Processed.xlsx`."
+                                )
+                            else:
+                                st.session_state["uploaded_datasets"].update(loaded)
+                                st.success(
+                                    f"Berhasil memuat {len(loaded)} sheet ke sesi aktif: "
+                                    f"{', '.join(sorted(loaded.keys()))}."
+                                )
+                                for w in warns:
+                                    st.warning(w)
+
+    with col_csv:
+        with st.container(border=True):
+            st.subheader("Unggah CSV per modul")
+            st.caption(
+                "Gunakan untuk memperbarui satu dataset tertentu, termasuk data baru "
+                "piutang toko, mutasi stok, atau kas bulanan."
+            )
+            target_key = st.selectbox(
+                "Target dataset",
+                options=list(DATASET_SPECS.keys()),
+                format_func=lambda k: DATASET_SPECS[k]["label"],
+            )
+            req_cols = sorted(DATASET_SPECS[target_key]["required_cols"])
+            st.caption(f"Kolom wajib: `{', '.join(req_cols)}`")
+
+            csv_file = st.file_uploader(
+                "Pilih file CSV",
+                type=["csv"],
+                key="upload_single_csv",
+            )
+            if csv_file is not None:
+                if st.button(
+                    "Validasi & muat CSV",
+                    type="primary",
+                    icon=":material/check_circle:",
+                ):
+                    df_parsed, err = parse_uploaded_csv(csv_file.getvalue(), target_key)
+                    if err:
+                        st.error(err)
+                    elif df_parsed is not None:
+                        st.session_state["uploaded_datasets"][target_key] = df_parsed
+                        st.success(
+                            f"Dataset `{DATASET_SPECS[target_key]['label']}` dimuat "
+                            f"({len(df_parsed):,} baris).".replace(",", ".")
+                        )
+
+    if st.session_state["uploaded_datasets"]:
+        with st.container(horizontal=True):
+            st.badge(
+                f"{len(st.session_state['uploaded_datasets'])} dataset unggahan aktif di sesi ini",
+                icon=":material/cloud_done:",
+                color="green",
+            )
+            if st.button("Hapus semua data unggahan sesi", icon=":material/delete:"):
+                st.session_state["uploaded_datasets"] = {}
+                st.toast("Data unggahan sesi dihapus; kembali ke sumber default.")
+                st.rerun()
+
+with tab_status:
+    with st.container(border=True):
+        st.subheader("Status aktif setiap dataset")
+        rows = []
+        for key, spec in DATASET_SPECS.items():
+            if key == "master_produk":
+                df_d, src, is_syn = get_master_produk()
+            else:
+                df_d, src, is_syn = get_dataset(key)
+            rows.append(
+                {
+                    "Dataset": spec["label"],
+                    "Sheet acuan": spec["sheet"],
+                    "Sumber aktif": src,
+                    "Sintetis": "Ya (Demo)" if is_syn else "Tidak",
+                    "Jumlah baris": len(df_d),
+                }
+            )
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            alt="Status sumber aktif dan jumlah baris seluruh dataset dasbor",
+            column_config={
+                "Jumlah baris": st.column_config.NumberColumn("Baris", format="%,d"),
+            },
+        )
+
+with tab_dict:
+    with st.container(border=True):
+        st.subheader("Kamus data (`docs/data_dictionary.md`)")
+        st.markdown(load_data_dictionary_markdown())
