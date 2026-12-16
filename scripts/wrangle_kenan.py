@@ -453,8 +453,9 @@ def wrangle_sheet1(wb_val: openpyxl.Workbook, wb_form: openpyxl.Workbook) -> dic
     day_cols: list[tuple[int, int, str]] = []
     for c in range(3, 53):
         day_lbl = ws_val.cell(2, c).value
-        if day_lbl is not None and str(day_lbl).strip().isdigit():
-            day_num = int(str(day_lbl).strip())
+        # Excel bisa menyimpan label tanggal sebagai angka float (mis. 10.0), bukan teks "10".
+        if day_lbl is not None and re.fullmatch(r"\d+(?:\.0+)?", str(day_lbl).strip()):
+            day_num = int(float(str(day_lbl).strip()))
             sub = clean_str(ws_val.cell(3, c).value)
             day_cols.append((day_num, c, "STANDARD_4COL" if sub == "M" else "SINGLE_COL_LIBUR"))
 

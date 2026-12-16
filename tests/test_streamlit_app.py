@@ -17,6 +17,9 @@ APP_PATH = str(ROOT / "streamlit_app.py")
 
 ALL_PAGES = [
     "app_pages/ringkasan_eksekutif.py",
+    "app_pages/analisis_piutang.py",
+    "app_pages/analisis_penjualan_stok.py",
+    "app_pages/analisis_kas.py",
     "app_pages/kategori_produk.py",
     "app_pages/handle_tmp.py",
     "app_pages/katalog_produk.py",

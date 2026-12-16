@@ -27,6 +27,9 @@ UMKM kerajinan patung dan salib **Maltajaya** (Bantul) sebelumnya mencatat katal
 ## Fitur & Halaman Dasbor
 
 - **Ringkasan eksekutif** (`app_pages/ringkasan_eksekutif.py`) — KPI kesiapan katalog & penggajian, analisis piutang toko berisiko, mutasi stok & penjualan, serta tren kas bulanan.
+- **Analisis piutang toko** (`app_pages/analisis_piutang.py`) — Pertanyaan bisnis 1: peta risiko sisa piutang vs hari terlambat, umur piutang (belum jatuh tempo, 1–30, 31–60, > 60 hari), tabel prioritas penagihan, serta temuan dan rekomendasi.
+- **Penjualan & mutasi stok** (`app_pages/analisis_penjualan_stok.py`) — Pertanyaan bisnis 2: tren unit terjual per jenis, produksi (lolos QC) vs penjualan, jenis yang stoknya terkuras atau menumpuk, serta rekomendasi produksi.
+- **Tren kas bulanan** (`app_pages/analisis_kas.py`) — Pertanyaan bisnis 3: pemasukan, pengeluaran, saldo akhir, bulan defisit, serta rekomendasi pengelolaan kas.
 - **Grafik kategori** (`app_pages/kategori_produk.py`) — Grafik jumlah produk, status kelengkapan kode SKU, median harga, dan rentang ukuran berdasarkan 18 judul tabel (`PATUNG` & `SALIB`).
 - **Penanganan kode TMP** (`app_pages/handle_tmp.py`) — Meja kerja overlay untuk meninjau kode sementara `TMP-*`, melihat referensi kode saudara, validasi anti-duplikat, dan ekspor `kode_overrides.csv`.
 - **Eksplorasi katalog** (`app_pages/katalog_produk.py`) — Scatter plot ukuran vs harga serta pencarian seluruh SKU.
@@ -133,6 +136,14 @@ Bagi anggota tim yang memegang file mentah `KENAN.xlsx` secara lokal (jangan per
    ```
    Output bersih akan dihasilkan ke `KENAN Processed.xlsx`, `data/processed/`, dan `data/review/` (seluruhnya otomatis diabaikan oleh `.gitignore`).
 2. Atau tanpa menyentuh folder `data/`, buka halaman **Sumber data & kamus** di browser lalu unggah `KENAN Processed.xlsx` / CSV langsung untuk sesi aktif.
+3. Dokumentasi langkah demi langkah (gathering, assessing, cleaning, dan pengujian) ada di notebook [`notebooks/01_data_wrangling.ipynb`](notebooks/01_data_wrangling.ipynb). Notebook memanggil fungsi yang sama dengan script dan hanya menampilkan angka agregat. Untuk menjalankannya ulang:
+   ```bash
+   pip install jupyter
+   KENAN_RAW_PATH=/path/ke/KENAN.xlsx jupyter notebook notebooks/01_data_wrangling.ipynb
+   ```
+
+### E. Menyematkan Dasbor di Aplikasi Web
+Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe dengan parameter `?embed=true&compact=true`. Pada mode ini sidebar Streamlit disembunyikan karena pilihan halaman sudah tersedia sebagai tab di aplikasi. Atur alamat dasbor di frontend lewat `VITE_DS_DASHBOARD_URL`.
 
 ---
 
