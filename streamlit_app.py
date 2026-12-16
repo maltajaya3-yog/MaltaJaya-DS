@@ -3,6 +3,7 @@
 import streamlit as st
 
 from utils.data import has_local_wrangled_data
+from utils.system_data import capture_token_from_url, is_system_mode
 
 st.set_page_config(
     page_title="Dasbor UMKM Maltajaya — A26-CS197",
@@ -13,11 +14,14 @@ st.set_page_config(
 # Detect ?compact=true (paired with Streamlit's built-in ?embed=true) for Vite/React iframes
 compact_param = str(st.query_params.get("compact", "false")).lower() in ("true", "1", "yes")
 st.session_state["embed_mode"] = compact_param
+# ?token=... dari aplikasi web: pakai data sistem (database Maltajaya) untuk Owner & Manajer.
+capture_token_from_url()
 
 if "filter_kategori" not in st.session_state:
     st.session_state["filter_kategori"] = "Semua"
 if "privacy_masking" not in st.session_state:
-    st.session_state["privacy_masking"] = True
+    # Data sistem hanya terbuka untuk Owner & Manajer, jadi nama asli ditampilkan.
+    st.session_state["privacy_masking"] = not is_system_mode()
 if "data_source_mode" not in st.session_state:
     st.session_state["data_source_mode"] = "Otomatis"
 if "uploaded_datasets" not in st.session_state:

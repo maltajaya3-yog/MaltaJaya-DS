@@ -8,6 +8,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from utils.system_data import SYSTEM_SOURCE_LABEL, get_system_dataset
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PROCESSED_DIR = ROOT_DIR / "data" / "processed"
 REVIEW_DIR = ROOT_DIR / "data" / "review"
@@ -70,6 +72,8 @@ def render_source_banner(source_label: str, is_synthetic: bool, context: str = "
             "**Sumber data & kamus** untuk memakai data sesi privat.",
             icon=":material/science:",
         )
+    elif source_label == SYSTEM_SOURCE_LABEL:
+        st.badge(f"Sumber: {source_label} (langsung dari database){suffix}", icon=":material/verified:", color="green")
     else:
         st.badge(f"Sumber: {source_label}{suffix}", icon=":material/database:", color="blue")
 
@@ -146,6 +150,10 @@ def get_master_produk() -> tuple[pd.DataFrame, str, bool]:
     uploaded = st.session_state.get("uploaded_datasets", {})
     if "master_produk" in uploaded:
         return _enrich_master_produk(uploaded["master_produk"]), "Unggahan sesi", False
+
+    system_df = get_system_dataset("master_produk")
+    if system_df is not None:
+        return _enrich_master_produk(system_df, apply_overrides=False), SYSTEM_SOURCE_LABEL, False
 
     if not use_synthetic_mode() and MASTER_PRODUK_PATH.exists():
         return _enrich_master_produk(read_csv_file(MASTER_PRODUK_PATH)), "Data lokal", False

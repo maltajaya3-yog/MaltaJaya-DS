@@ -145,6 +145,10 @@ Bagi anggota tim yang memegang file mentah `KENAN.xlsx` secara lokal (jangan per
 ### E. Menyematkan Dasbor di Aplikasi Web
 Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe dengan parameter `?embed=true&compact=true`. Pada mode ini sidebar Streamlit disembunyikan karena pilihan halaman sudah tersedia sebagai tab di aplikasi. Atur alamat dasbor di frontend lewat `VITE_DS_DASHBOARD_URL`.
 
+**Data sistem (data asli dari database).** Saat disematkan untuk Owner & Manajer, frontend menambahkan `?token=...` ke URL iframe. Token diterbitkan backend (`POST /analytics/ds-token`), berlaku 1 jam, dan hanya bisa membaca `GET /ds/datasets/:key` (`piutang`, `mutasi_stok`, `kas_bulanan`, `master_produk`, `payroll`). Dengan token, halaman memakai data sistem (lencana hijau "Data sistem Maltajaya") dan nama asli ditampilkan; tanpa token, dasbor tetap memakai unggahan sesi, data lokal, atau data sintetis seperti biasa. Bila backend gagal, halaman menampilkan pesan galat dan tidak menggantinya dengan data sintetis.
+
+Alamat API backend diatur lewat variabel lingkungan `MALTAJAYA_API_URL` (default `http://localhost:5000/api/v1`). Di Streamlit Community Cloud, isi di **Secrets** sebagai `MALTAJAYA_API_URL = "https://<api-backend>/api/v1"`.
+
 ---
 
 ## 3. Melihat & Deploy Dasbor Secara Cloud (Streamlit Community Cloud)

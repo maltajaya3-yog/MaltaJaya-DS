@@ -17,6 +17,7 @@ from utils.data import (
     read_csv_file,
     use_synthetic_mode,
 )
+from utils.system_data import SYSTEM_SOURCE_LABEL, get_system_dataset
 
 DOCS_DICTIONARY_PATH = ROOT_DIR / "docs" / "data_dictionary.md"
 
@@ -102,11 +103,15 @@ DATASET_SPECS: dict[str, dict[str, Any]] = {
 
 
 def get_dataset(key: str) -> tuple[pd.DataFrame, str, bool]:
-    """Load any dataset key using priority: uploaded session -> local disk -> synthetic sample."""
+    """Load any dataset key using priority: uploaded session -> system API -> local disk -> synthetic sample."""
     spec = DATASET_SPECS[key]
     uploaded = st.session_state.get("uploaded_datasets", {})
     if key in uploaded:
         return uploaded[key].copy(), "Unggahan sesi", False
+
+    system_df = get_system_dataset(key)
+    if system_df is not None:
+        return system_df, SYSTEM_SOURCE_LABEL, False
 
     local_path: Path = spec["local"]
     if not use_synthetic_mode() and local_path.exists():
