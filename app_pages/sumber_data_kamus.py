@@ -120,15 +120,15 @@ with tab_status:
         rows = []
         for key, spec in DATASET_SPECS.items():
             if key == "master_produk":
-                df_d, src, is_syn = get_master_produk()
+                df_d, src, is_missing = get_master_produk()
             else:
-                df_d, src, is_syn = get_dataset(key)
+                df_d, src, is_missing = get_dataset(key)
             rows.append(
                 {
                     "Dataset": spec["label"],
                     "Sheet acuan": spec["sheet"],
                     "Sumber aktif": src,
-                    "Sintetis": "Ya (Demo)" if is_syn else "Tidak",
+                    "Status": "Belum dimuat" if is_missing else "Tersedia",
                     "Jumlah baris": len(df_d),
                 }
             )

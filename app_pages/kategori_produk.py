@@ -16,8 +16,10 @@ if not st.session_state.get("embed_mode", False):
         "pada sheet PATUNG dan SALIB."
     )
 
-df_all, source_label, is_synthetic = get_master_produk()
-render_source_banner(source_label, is_synthetic, context="Katalog PATUNG & SALIB")
+df_all, source_label, is_missing = get_master_produk()
+render_source_banner(source_label, is_missing, context="Katalog PATUNG & SALIB")
+if df_all.empty:
+    st.stop()
 
 selected_kat = st.session_state.get("filter_kategori", "Semua")
 df = df_all if selected_kat == "Semua" else df_all[df_all["kategori"] == selected_kat]
@@ -26,7 +28,6 @@ summary = summarize_by_subkategori(df)
 total_produk = len(df)
 total_tmp = int(df["is_tmp"].sum())
 total_dup = int(df["is_dup"].sum())
-total_override = int(df["is_override"].sum())
 total_valid = total_produk - total_tmp - total_dup
 pct_valid = (total_valid / total_produk * 100) if total_produk else 0.0
 median_harga = df["harga_jual"].median() if not df.empty else None
@@ -43,7 +44,7 @@ with st.container(horizontal=True):
     st.metric(
         "Kode terverifikasi",
         f"{total_valid:,}".replace(",", "."),
-        delta=f"{pct_valid:.1f}% ({total_override} override)" if total_override else f"{pct_valid:.1f}% dari total",
+        delta=f"{pct_valid:.1f}% dari total",
         delta_color="normal",
         border=True,
     )
@@ -65,7 +66,7 @@ with st.container(border=True):
     with header_left:
         st.subheader("Jumlah produk per kategori tabel")
         st.caption(
-            "Menunjukkan proporsi kode terverifikasi, override manual, kode sementara (TMP), "
+            "Menunjukkan proporsi kode terverifikasi, kode sementara (TMP), "
             "dan duplikat (-DUP) di setiap judul tabel."
         )
     with header_right:
@@ -90,11 +91,10 @@ with st.container(border=True):
     color_scale = alt.Scale(
         domain=[
             "Terverifikasi",
-            "Override manual",
             "Kode sementara (TMP)",
             "Duplikat (-DUP)",
         ],
-        range=["#0078D4", "#107C10", "#D83B01", "#FFB900"],
+        range=["#0078D4", "#D83B01", "#FFB900"],
     )
 
     chart_counts = (

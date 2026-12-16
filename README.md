@@ -31,14 +31,13 @@ UMKM kerajinan patung dan salib **Maltajaya** (Bantul) sebelumnya mencatat katal
 - **Penjualan & mutasi stok** (`app_pages/analisis_penjualan_stok.py`) — Pertanyaan bisnis 2: tren unit terjual per jenis, produksi (lolos QC) vs penjualan, jenis yang stoknya terkuras atau menumpuk, serta rekomendasi produksi.
 - **Tren kas bulanan** (`app_pages/analisis_kas.py`) — Pertanyaan bisnis 3: pemasukan, pengeluaran, saldo akhir, bulan defisit, serta rekomendasi pengelolaan kas.
 - **Grafik kategori** (`app_pages/kategori_produk.py`) — Grafik jumlah produk, status kelengkapan kode SKU, median harga, dan rentang ukuran berdasarkan 18 judul tabel (`PATUNG` & `SALIB`).
-- **Penanganan kode TMP** (`app_pages/handle_tmp.py`) — Meja kerja overlay untuk meninjau kode sementara `TMP-*`, melihat referensi kode saudara, validasi anti-duplikat, dan ekspor `kode_overrides.csv`.
 - **Eksplorasi katalog** (`app_pages/katalog_produk.py`) — Scatter plot ukuran vs harga serta pencarian seluruh SKU.
 - **Audit kualitas data** (`app_pages/kualitas_data.py`) — Audit duplikat `-DUP*`, temuan harga/ukuran, dan temuan audit payroll/nota.
 - **Payroll, absensi & nota** (`app_pages/payroll_absensi.py`) — Rekap gaji 2 mingguan, tren kehadiran harian, dan studi kasus nota penjualan dengan **Mode Privasi** aktif secara default.
 - **Sumber data & kamus** (`app_pages/sumber_data_kamus.py`) — Unggah `KENAN Processed.xlsx` atau CSV per modul secara privat per sesi, plus tampilan kamus data.
 
 > **Kebijakan Privasi & Sumber Data:**
-> Repositori publik **tidak menyimpan data riil UMKM** (`*.xlsx`, `data/processed/`, `data/review/`, `.env`, `.streamlit/secrets.toml` diblokir oleh `.gitignore`). Secara default di repo bersih maupun di cloud, dasbor otomatis berjalan memakai **`sample_data/` sintetis** dengan banner `[DATA SINTETIS DEMO]`.
+> Repositori publik **tidak menyimpan data riil UMKM** (`*.xlsx`, `data/processed/`, `data/review/`, `.env`, `.streamlit/secrets.toml` diblokir oleh `.gitignore`). Dasbor hanya menggunakan **data real** dari folder lokal `data/` (saat dijalankan di perangkat berwenang) atau file `KENAN Processed.xlsx` / CSV yang diunggah langsung per sesi melalui halaman **Sumber data & kamus**.
 
 ---
 
@@ -51,7 +50,6 @@ MaltaJaya-DS/
 ├── app_pages/                      # Halaman dasbor multipage (st.navigation)
 │   ├── ringkasan_eksekutif.py
 │   ├── kategori_produk.py
-│   ├── handle_tmp.py
 │   ├── katalog_produk.py
 │   ├── kualitas_data.py
 │   ├── payroll_absensi.py
@@ -63,7 +61,6 @@ MaltaJaya-DS/
 ├── scripts/                        # Pipeline data wrangling lokal (untuk file Excel mentah)
 │   ├── wrangle_kenan.py
 │   └── kode_resolver.py
-├── sample_data/                    # Dataset sintetis berlabel jelas untuk cloud & demo
 ├── docs/
 │   └── data_dictionary.md          # Kamus data hasil wrangling
 ├── tests/
@@ -134,7 +131,7 @@ Bagi anggota tim yang memegang file mentah `KENAN.xlsx` secara lokal (jangan per
    ```powershell
    python scripts/wrangle_kenan.py
    ```
-   Output bersih akan dihasilkan ke `KENAN Processed.xlsx`, `data/processed/`, dan `data/review/` (seluruhnya otomatis diabaikan oleh `.gitignore`).
+   Output bersih akan dihasilkan ke `KENAN Processed.xlsx`, `data/processed/`, dan `data/review/` (seluruhnya otomatis diabaikan oleh `.gitignore`), lalu langsung terbaca otomatis oleh dasbor lokal.
 2. Atau tanpa menyentuh folder `data/`, buka halaman **Sumber data & kamus** di browser lalu unggah `KENAN Processed.xlsx` / CSV langsung untuk sesi aktif.
 3. Dokumentasi langkah demi langkah (gathering, assessing, cleaning, dan pengujian) ada di notebook [`notebooks/01_data_wrangling.ipynb`](notebooks/01_data_wrangling.ipynb). Notebook memanggil fungsi yang sama dengan script dan hanya menampilkan angka agregat. Untuk menjalankannya ulang:
    ```bash
@@ -150,11 +147,11 @@ Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe d
 ## 3. Melihat & Deploy Dasbor Secara Cloud (Streamlit Community Cloud)
 
 ### Mengakses Dasbor Live
-- **Tampilan penuh:** `https://<nama-app-tim>.streamlit.app` *(perbarui tautan ini setelah deploy pertama)*
-- **Mode embed (untuk iframe aplikasi web Vite/React tim Full-Stack):**
-  `https://<nama-app-tim>.streamlit.app/?embed=true&compact=true`
+- **Tampilan penuh:** https://maltajaya-dashboard.streamlit.app/
+- **Mode embed (untuk iframe `VITE_DS_DASHBOARD_URL` di `MaltaJaya-Frontend`):**
+  `https://maltajaya-dashboard.streamlit.app/?embed=true&compact=true`
 
-> Pada lingkungan cloud publik, dasbor berjalan menggunakan **`sample_data/` sintetis** (`[DATA SINTETIS DEMO]`) dengan **Mode Privasi** aktif secara default.
+> Di lingkungan cloud publik, karena data operasional tidak disimpan di GitHub, halaman akan meminta pengguna berwenang mengunggah `KENAN Processed.xlsx` / CSV di menu **Sumber data & kamus** (atau membaca dari DB/API backend setelah disambungkan), dengan **Mode Privasi** aktif secara default.
 
 ### Cara Deploy / Update dari Repo GitHub
 1. Buka [Streamlit Community Cloud](https://share.streamlit.io) dan login dengan akun GitHub **`maltajaya3-yog`** (atau akun dengan akses repo).

@@ -21,7 +21,6 @@ ALL_PAGES = [
     "app_pages/analisis_penjualan_stok.py",
     "app_pages/analisis_kas.py",
     "app_pages/kategori_produk.py",
-    "app_pages/handle_tmp.py",
     "app_pages/katalog_produk.py",
     "app_pages/kualitas_data.py",
     "app_pages/payroll_absensi.py",
@@ -30,27 +29,74 @@ ALL_PAGES = [
 
 
 class TestStreamlitDashboard(unittest.TestCase):
-    def test_all_pages_render_in_default_mode(self) -> None:
+    def test_all_pages_render_without_synthetic_data(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=20).run()
         self.assertFalse(at.exception, f"Default page failed: {at.exception}")
+        self.assertEqual(len(at.sidebar.selectbox), 0)
         for page_path in ALL_PAGES:
             at.switch_page(page_path).run()
             self.assertFalse(at.exception, f"Page {page_path} failed: {at.exception}")
 
-    def test_all_pages_render_in_synthetic_cloud_mode(self) -> None:
-        at = AppTest.from_file(APP_PATH, default_timeout=20).run()
-        at.sidebar.selectbox[0].select("Demo sintetis").run()
-        self.assertFalse(at.exception, f"Synthetic mode switch failed: {at.exception}")
-
-        # Executive overview must visibly warn that synthetic demo data is active
-        warn_texts = " ".join(w.value for w in at.warning)
-        self.assertIn("DATA SINTETIS DEMO", warn_texts)
-
+    def test_all_pages_render_with_uploaded_session_data(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=20)
+        at.session_state["uploaded_datasets"] = {
+            "master_produk": pd.DataFrame(
+                [
+                    {
+                        "product_uid": "PRD-1",
+                        "kode": "PM001W20",
+                        "kode_source": "ORIGINAL",
+                        "kategori": "PATUNG",
+                        "sub_kategori": "PATUNG MARIA",
+                        "nama_barang": "PATUNG MARIA 20CM WARNA",
+                        "ukuran_cm": 20.0,
+                        "harga_jual": 75000,
+                    }
+                ]
+            ),
+            "piutang": pd.DataFrame(
+                [
+                    {
+                        "nama_toko": "Toko A",
+                        "kota": "Yogyakarta",
+                        "total_tagihan": 1000000,
+                        "sisa_piutang": 500000,
+                        "hari_lewat_tempo": 15,
+                        "status_piutang": "Menunggak",
+                        "jatuh_tempo": "2026-10-01",
+                        "kategori_risiko": "Sedang",
+                    }
+                ]
+            ),
+            "mutasi_stok": pd.DataFrame(
+                [
+                    {
+                        "bulan": "2026-10",
+                        "kategori": "PATUNG",
+                        "sub_kategori": "PATUNG MARIA",
+                        "stok_masuk_qc": 50,
+                        "stok_keluar_nota": 40,
+                        "estimasi_nilai_penjualan": 3000000,
+                    }
+                ]
+            ),
+            "kas_bulanan": pd.DataFrame(
+                [
+                    {
+                        "bulan": "2026-10",
+                        "pemasukan": 10000000,
+                        "pengeluaran": 7000000,
+                        "saldo_akhir": 3000000,
+                    }
+                ]
+            ),
+        }
+        at.run()
         for page_path in ALL_PAGES:
             at.switch_page(page_path).run()
             self.assertFalse(
                 at.exception,
-                f"Page {page_path} failed in synthetic mode: {at.exception}",
+                f"Page {page_path} failed with uploaded datasets: {at.exception}",
             )
 
     def test_embed_mode_query_param(self) -> None:
@@ -94,20 +140,42 @@ class TestStreamlitDashboard(unittest.TestCase):
         self.assertIsNone(df_bad)
         self.assertIsNotNone(err)
 
-        sample_piu = (ROOT / "sample_data" / "piutang_toko_sample.csv").read_bytes()
-        df_ok, err_ok = parse_uploaded_csv(sample_piu, "piutang")
+        piu_csv = (
+            b"nama_toko,total_tagihan,sisa_piutang,hari_lewat_tempo,status_piutang\n"
+            b"Toko A,1000000,500000,10,Menunggak\n"
+        )
+        df_ok, err_ok = parse_uploaded_csv(piu_csv, "piutang")
         self.assertIsNone(err_ok)
         self.assertIsNotNone(df_ok)
-        self.assertGreater(len(df_ok), 0)
+        self.assertEqual(len(df_ok), 1)
 
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
-            pd.read_csv(ROOT / "sample_data" / "master_produk_sample.csv").to_excel(
-                writer, sheet_name="MASTER_PRODUK_CLEAN", index=False
-            )
-            pd.read_csv(ROOT / "sample_data" / "payroll_rekap_sample.csv").to_excel(
-                writer, sheet_name="PAYROLL_CLEAN", index=False
-            )
+            pd.DataFrame(
+                [
+                    {
+                        "product_uid": "PRD-1",
+                        "kode": "PM001W20",
+                        "kode_source": "ORIGINAL",
+                        "kategori": "PATUNG",
+                        "sub_kategori": "PATUNG MARIA",
+                        "nama_barang": "PATUNG MARIA 20CM WARNA",
+                        "harga_jual": 75000,
+                    }
+                ]
+            ).to_excel(writer, sheet_name="MASTER_PRODUK_CLEAN", index=False)
+            pd.DataFrame(
+                [
+                    {
+                        "periode": "10 OKT SD 23 OKT 26",
+                        "blok_payroll": "BLOK_1",
+                        "tipe_gaji": "HARIAN_KANTORAN",
+                        "nama_karyawan": "KARYAWAN A",
+                        "jumlah_kotor": 1000000,
+                        "total_terima": 950000,
+                    }
+                ]
+            ).to_excel(writer, sheet_name="PAYROLL_CLEAN", index=False)
         loaded, warns = parse_uploaded_workbook(buf.getvalue())
         self.assertEqual(warns, [])
         self.assertIn("master_produk", loaded)

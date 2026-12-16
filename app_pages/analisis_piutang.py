@@ -25,8 +25,10 @@ def umur_bucket(hari: float) -> str:
 if not st.session_state.get("embed_mode", False):
     st.caption("Pertanyaan bisnis 1 — toko mana yang piutangnya besar dan sudah lewat jatuh tempo?")
 
-df_raw, src, syn = get_dataset("piutang")
-render_source_banner(src, syn, context="Piutang per toko")
+df_raw, src, is_missing = get_dataset("piutang")
+render_source_banner(src, is_missing, context="Piutang per toko")
+if df_raw.empty:
+    st.stop()
 df = mask_dataframe(
     df_raw, st.session_state.get("privacy_masking", True), {"nama_toko": "Toko", "kota": "Kota"}
 )

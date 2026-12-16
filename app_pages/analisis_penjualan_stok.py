@@ -9,8 +9,10 @@ from utils.operational_data import get_dataset
 if not st.session_state.get("embed_mode", False):
     st.caption("Pertanyaan bisnis 2 — bagaimana pola penjualan dan mutasi stok per jenis patung/salib?")
 
-df, src, syn = get_dataset("mutasi_stok")
-render_source_banner(src, syn, context="Mutasi stok & penjualan")
+df, src, is_missing = get_dataset("mutasi_stok")
+render_source_banner(src, is_missing, context="Mutasi stok & penjualan")
+if df.empty:
+    st.stop()
 
 if "net_mutasi" not in df.columns:
     df["net_mutasi"] = df["stok_masuk_qc"] - df["stok_keluar_nota"]

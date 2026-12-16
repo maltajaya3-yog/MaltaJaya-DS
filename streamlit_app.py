@@ -2,8 +2,6 @@
 
 import streamlit as st
 
-from utils.data import has_local_wrangled_data
-
 st.set_page_config(
     page_title="Dasbor UMKM Maltajaya — A26-CS197",
     page_icon=":material/analytics:",
@@ -18,8 +16,6 @@ if "filter_kategori" not in st.session_state:
     st.session_state["filter_kategori"] = "Semua"
 if "privacy_masking" not in st.session_state:
     st.session_state["privacy_masking"] = True
-if "data_source_mode" not in st.session_state:
-    st.session_state["data_source_mode"] = "Otomatis"
 if "uploaded_datasets" not in st.session_state:
     st.session_state["uploaded_datasets"] = {}
 
@@ -54,11 +50,6 @@ pages = {
             "app_pages/kategori_produk.py",
             title="Grafik kategori",
             icon=":material/bar_chart:",
-        ),
-        st.Page(
-            "app_pages/handle_tmp.py",
-            title="Penanganan kode TMP",
-            icon=":material/build:",
         ),
         st.Page(
             "app_pages/katalog_produk.py",
@@ -102,19 +93,6 @@ with st.sidebar:
         "Mode privasi (samarkan nama)",
         key="privacy_masking",
         help="Menyamarkan nama karyawan, toko, pelanggan, dan kota untuk kebutuhan demo atau publik.",
-    )
-    source_options = (
-        ["Otomatis", "Data lokal", "Demo sintetis"]
-        if has_local_wrangled_data()
-        else ["Otomatis", "Demo sintetis"]
-    )
-    if st.session_state["data_source_mode"] not in source_options:
-        st.session_state["data_source_mode"] = "Otomatis"
-    st.selectbox(
-        "Sumber data default",
-        options=source_options,
-        key="data_source_mode",
-        help="File yang diunggah di halaman Sumber data & kamus selalu menjadi prioritas utama.",
     )
     if not compact_param:
         st.caption("Capstone A26-CS197 — UMKM Maltajaya")

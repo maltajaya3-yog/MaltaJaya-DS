@@ -10,8 +10,10 @@ if not st.session_state.get("embed_mode", False):
         "Telusuri seluruh produk berdasarkan kategori tabel, status kode, ukuran, dan harga jual."
     )
 
-df_all, source_label, is_synthetic = get_master_produk()
-render_source_banner(source_label, is_synthetic, context="Katalog produk")
+df_all, source_label, is_missing = get_master_produk()
+render_source_banner(source_label, is_missing, context="Katalog produk")
+if df_all.empty:
+    st.stop()
 
 selected_kat = st.session_state.get("filter_kategori", "Semua")
 df = df_all if selected_kat == "Semua" else df_all[df_all["kategori"] == selected_kat]
@@ -28,7 +30,6 @@ with f2:
         "Status kode",
         options=[
             "Terverifikasi",
-            "Override manual",
             "Kode sementara (TMP)",
             "Duplikat (-DUP)",
         ],
@@ -78,11 +79,10 @@ with st.container(border=True):
                     scale=alt.Scale(
                         domain=[
                             "Terverifikasi",
-                            "Override manual",
                             "Kode sementara (TMP)",
                             "Duplikat (-DUP)",
                         ],
-                        range=["#0078D4", "#107C10", "#D83B01", "#FFB900"],
+                        range=["#0078D4", "#D83B01", "#FFB900"],
                     ),
                     legend=alt.Legend(orient="top"),
                 ),
