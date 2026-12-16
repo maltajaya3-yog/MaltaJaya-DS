@@ -82,7 +82,7 @@ with st.container(border=True):
                             "Kode sementara (TMP)",
                             "Duplikat (-DUP)",
                         ],
-                        range=["#0078D4", "#D83B01", "#FFB900"],
+                        range=["#456a41", "#c0703a", "#cfa649"],
                     ),
                     legend=alt.Legend(orient="top"),
                 ),

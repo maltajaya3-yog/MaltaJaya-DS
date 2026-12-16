@@ -44,11 +44,46 @@ total_bersih = float(df_pay["total_terima"].sum()) if "total_terima" in df_pay.c
 total_lembur = float(df_abs["lembur_jam"].fillna(0).sum()) if "lembur_jam" in df_abs.columns else 0.0
 
 with st.container(horizontal=True):
-    st.metric("Total karyawan", f"{len(df_pay):,}".replace(",", "."), border=True)
-    st.metric("Total gaji kotor", format_rupiah(total_kotor), border=True)
-    st.metric("Total potongan", format_rupiah(total_pot), border=True)
-    st.metric("Total gaji bersih", format_rupiah(total_bersih), border=True)
-    st.metric("Total jam lembur", f"{total_lembur:.1f} jam", border=True)
+    st.metric(
+        "Total karyawan",
+        f"{len(df_pay):,}".replace(",", "."),
+        delta="Blok 1 & Blok 2",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
+    st.metric(
+        "Total gaji kotor",
+        format_rupiah(total_kotor),
+        delta="Sebelum potongan",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
+    st.metric(
+        "Total potongan",
+        format_rupiah(total_pot),
+        delta="Kasbon & telat",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
+    st.metric(
+        "Total gaji bersih",
+        format_rupiah(total_bersih),
+        delta="Siap dibayarkan",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
+    st.metric(
+        "Total jam lembur",
+        f"{total_lembur:.1f} jam",
+        delta="Periode berjalan",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
 
 tab_pay, tab_abs, tab_nota = st.tabs(
     ["Rekap payroll", "Absensi harian", "Studi kasus nota"]
@@ -93,7 +128,7 @@ with tab_pay:
                         color=alt.Color(
                             "blok_payroll:N",
                             title="Blok",
-                            scale=alt.Scale(domain=["BLOK_1", "BLOK_2"], range=["#0078D4", "#107C10"]),
+                            scale=alt.Scale(domain=["BLOK_1", "BLOK_2"], range=["#456a41", "#cfa649"]),
                             legend=alt.Legend(orient="top"),
                         ),
                         tooltip=[
@@ -128,7 +163,7 @@ with tab_pay:
                     )
                     chart_pot = (
                         alt.Chart(pot_df)
-                        .mark_bar(cornerRadiusEnd=3, color="#D83B01")
+                        .mark_bar(cornerRadiusEnd=3, color="#974330")
                         .encode(
                             y=alt.Y("komponen:N", sort="-x", title=None),
                             x=alt.X("nominal:Q", title="Total potongan (Rp)"),
@@ -165,8 +200,13 @@ with tab_pay:
                 hide_index=True,
                 alt="Tabel rekap payroll karyawan sesuai filter",
                 column_config={
+                    "blok_payroll": st.column_config.TextColumn("Blok payroll"),
+                    "tipe_gaji": st.column_config.TextColumn("Tipe gaji"),
+                    "nama_karyawan": st.column_config.TextColumn("Nama karyawan"),
+                    "hari_masuk": st.column_config.NumberColumn("Hari masuk", format="%.1f"),
+                    "jam_lembur": st.column_config.NumberColumn("Jam lembur", format="%.1f"),
                     "jumlah_kotor": st.column_config.NumberColumn("Gaji kotor", format="Rp%,d"),
-                    "pot_bon": st.column_config.NumberColumn("Bon", format="Rp%,d"),
+                    "pot_bon": st.column_config.NumberColumn("Kasbon", format="Rp%,d"),
                     "pot_sebrak_angsuran": st.column_config.NumberColumn("Sebrak", format="Rp%,d"),
                     "pot_dansos": st.column_config.NumberColumn("Dansos", format="Rp%,d"),
                     "pot_telat": st.column_config.NumberColumn("Telat", format="Rp%,d"),
@@ -193,7 +233,7 @@ with tab_abs:
                 st.subheader("Tren kehadiran harian")
                 chart_hadir = (
                     alt.Chart(daily)
-                    .mark_bar(cornerRadiusEnd=2, color="#0078D4")
+                    .mark_bar(cornerRadiusEnd=2, color="#456a41")
                     .encode(
                         x=alt.X("tanggal:N", title="Tanggal"),
                         y=alt.Y("total_masuk:Q", title="Total hadir"),
@@ -213,7 +253,7 @@ with tab_abs:
                     label_visibility="collapsed",
                 )
                 y_col = "total_lembur" if abs_metric == "Jam lembur" else "total_telat"
-                bar_color = "#107C10" if abs_metric == "Jam lembur" else "#D83B01"
+                bar_color = "#456a41" if abs_metric == "Jam lembur" else "#974330"
                 chart_lt = (
                     alt.Chart(daily)
                     .mark_line(point=True, strokeWidth=2.5, color=bar_color)
@@ -251,9 +291,19 @@ with tab_nota:
                 hide_index=True,
                 alt="Tabel contoh nota penjualan hasil ekstraksi",
                 column_config={
+                    "nota_id": st.column_config.TextColumn("ID nota"),
+                    "tanggal": st.column_config.TextColumn("Tanggal"),
+                    "pelanggan": st.column_config.TextColumn("Pelanggan"),
+                    "kota": st.column_config.TextColumn("Kota"),
+                    "qty": st.column_config.NumberColumn("Qty", format="%d"),
+                    "kode_raw": st.column_config.TextColumn("Kode di nota"),
+                    "nama_barang_raw": None,
+                    "nama_barang_clean": st.column_config.TextColumn("Nama barang"),
                     "harga_satuan": st.column_config.NumberColumn("Harga satuan", format="Rp%,d"),
                     "jumlah_excel": st.column_config.NumberColumn("Jumlah Excel", format="Rp%,d"),
                     "jumlah_recalc": st.column_config.NumberColumn("Hitung ulang", format="Rp%,d"),
                     "selisih": st.column_config.NumberColumn("Selisih", format="Rp%,d"),
+                    "catatan_issue": st.column_config.TextColumn("Catatan audit"),
+                    "source_row": None,
                 },
             )

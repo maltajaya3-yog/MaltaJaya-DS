@@ -55,8 +55,8 @@ porsi_lewat = (float(lewat["sisa_piutang"].sum()) / total * 100) if total else 0
 with st.container(horizontal=True):
     st.metric("Toko dengan sisa piutang", f"{len(f)}", border=True)
     st.metric("Total sisa piutang", format_rupiah(total), border=True)
-    st.metric("Sudah lewat jatuh tempo", format_rupiah(float(lewat["sisa_piutang"].sum())), f"{porsi_lewat:.0f}% dari total", delta_color="off", border=True)
-    st.metric("Lewat > 60 hari", f"{len(lewat_60)} toko", format_rupiah(float(lewat_60["sisa_piutang"].sum())), delta_color="off", border=True)
+    st.metric("Sudah lewat jatuh tempo", format_rupiah(float(lewat["sisa_piutang"].sum())), f"{porsi_lewat:.0f}% dari total", delta_color="off", delta_arrow="off", border=True)
+    st.metric("Lewat > 60 hari", f"{len(lewat_60)} toko", format_rupiah(float(lewat_60["sisa_piutang"].sum())), delta_color="off", delta_arrow="off", border=True)
 
 if f.empty:
     st.info("Tidak ada piutang untuk filter yang dipilih.")

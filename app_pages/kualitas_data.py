@@ -33,19 +33,46 @@ missing_harga_cnt = int((df_hu["issue_type"] == "MISSING_HARGA").sum()) if "issu
 outlier_harga_cnt = int((df_hu["issue_type"] == "OUTLIER_HARGA_NON_500").sum()) if "issue_type" in df_hu.columns else 0
 
 with st.container(horizontal=True):
-    st.metric("Duplikat butuh konfirmasi (-DUP*)", len(temp_dup_rows), border=True)
+    st.metric(
+        "Duplikat butuh konfirmasi (-DUP*)",
+        len(temp_dup_rows),
+        delta="Menunggu tinjauan PIC",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
     st.metric(
         "Kelompok kode duplikat",
         int(temp_dup_rows["kode_asli"].nunique()) if not temp_dup_rows.empty else 0,
+        delta="Grup SKU terdampak",
+        delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     st.metric(
         "Isu harga (kosong / outlier)",
         f"{missing_harga_cnt} / {outlier_harga_cnt}",
+        delta="Perlu verifikasi harga",
+        delta_color="off",
+        delta_arrow="off",
         border=True,
     )
-    st.metric("Total temuan harga & ukuran", len(df_hu), border=True)
-    st.metric("Temuan payroll & nota", len(df_pn), border=True)
+    st.metric(
+        "Total temuan harga & ukuran",
+        len(df_hu),
+        delta="Dari katalog aktif",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
+    st.metric(
+        "Temuan payroll & nota",
+        len(df_pn),
+        delta="Catatan operasional",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
 
 tab_dup, tab_hu, tab_pn, tab_sum = st.tabs(
     [
@@ -81,7 +108,19 @@ with tab_dup:
             hide_index=True,
             alt="Daftar kelompok duplikat kode SKU beserta tipe konflik dan rekomendasi",
             column_config={
+                "conflict_type": st.column_config.TextColumn("Tipe konflik"),
+                "kode_asli": st.column_config.TextColumn("Kode asli"),
+                "kode_hasil": st.column_config.TextColumn("Kode sementara"),
+                "kode_source": st.column_config.TextColumn("Sumber kode"),
+                "kode_issue": st.column_config.TextColumn("Status"),
+                "kategori": st.column_config.TextColumn("Sheet"),
+                "sub_kategori": st.column_config.TextColumn("Kategori tabel"),
+                "nama_barang": st.column_config.TextColumn("Nama barang"),
+                "nama_barang_raw": None,
                 "harga_jual": st.column_config.NumberColumn("Harga jual", format="Rp%,d"),
+                "source_sheet": None,
+                "source_row": st.column_config.NumberColumn("Baris Excel", format="%d"),
+                "rekomendasi": st.column_config.TextColumn("Rekomendasi"),
             },
         )
 
@@ -93,11 +132,14 @@ with tab_hu:
             agg_hu.columns = ["issue_type", "jumlah"]
             chart_hu = (
                 alt.Chart(agg_hu)
-                .mark_bar(cornerRadiusEnd=3, color="#D83B01")
+                .mark_bar(cornerRadiusEnd=3, color="#c0703a")
                 .encode(
                     y=alt.Y("issue_type:N", sort="-x", title=None, axis=alt.Axis(labelLimit=240)),
                     x=alt.X("jumlah:Q", title="Jumlah temuan"),
-                    tooltip=["issue_type", "jumlah"],
+                    tooltip=[
+                        alt.Tooltip("issue_type:N", title="Jenis temuan"),
+                        alt.Tooltip("jumlah:Q", title="Jumlah"),
+                    ],
                 )
                 .properties(height=max(160, len(agg_hu) * 32))
             )
@@ -114,7 +156,15 @@ with tab_hu:
                 hide_index=True,
                 alt="Tabel detail temuan missing harga, outlier harga, duplikat nama, dan mismatch ukuran",
                 column_config={
+                    "issue_type": st.column_config.TextColumn("Jenis temuan"),
+                    "kategori": st.column_config.TextColumn("Sheet"),
+                    "kode": st.column_config.TextColumn("Kode"),
+                    "kode_raw": None,
+                    "nama_barang": st.column_config.TextColumn("Nama barang"),
                     "harga_jual": st.column_config.NumberColumn("Harga jual", format="Rp%,d"),
+                    "detail": st.column_config.TextColumn("Detail temuan"),
+                    "source_sheet": None,
+                    "source_row": st.column_config.NumberColumn("Baris Excel", format="%d"),
                 },
             )
         else:
@@ -130,6 +180,15 @@ with tab_pn:
             masked_pn,
             hide_index=True,
             alt="Daftar temuan formula #REF!, nilai negatif slip gaji, anomali absensi, dan isu nota",
+            column_config={
+                "source_sheet": st.column_config.TextColumn("Sheet"),
+                "cell_ref": st.column_config.TextColumn("Sel"),
+                "issue_type": st.column_config.TextColumn("Jenis temuan"),
+                "nama_karyawan": st.column_config.TextColumn("Karyawan"),
+                "nilai": st.column_config.TextColumn("Nilai"),
+                "formula": st.column_config.TextColumn("Formula"),
+                "detail": st.column_config.TextColumn("Keterangan"),
+            },
         )
 
 with tab_sum:

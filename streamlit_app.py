@@ -6,6 +6,7 @@ st.set_page_config(
     page_title="Dasbor UMKM Maltajaya — A26-CS197",
     page_icon=":material/analytics:",
     layout="wide",
+    initial_sidebar_state="locked",
 )
 
 # Detect ?compact=true (paired with Streamlit's built-in ?embed=true) for Vite/React iframes
@@ -77,12 +78,18 @@ pages = {
 }
 
 # Saat disematkan di aplikasi web, menu halaman diganti tab di aplikasi, jadi sidebar disembunyikan.
-page = st.navigation(pages, position="hidden" if compact_param else "sidebar")
+page = st.navigation(
+    pages,
+    position="hidden" if compact_param else "sidebar",
+    expanded=True,
+)
 
 if compact_param:
     st.html("<style>[data-testid='stSidebar'],[data-testid='stSidebarCollapsedControl']{display:none}</style>")
 
 with st.sidebar:
+    st.markdown("**UMKM Maltajaya**")
+    st.caption("Analitik Kerajinan")
     st.subheader("Kontrol global")
     st.segmented_control(
         "Kategori sheet",

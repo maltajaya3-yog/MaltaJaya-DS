@@ -42,7 +42,7 @@ nilai = float(f["estimasi_nilai_penjualan"].sum()) if "estimasi_nilai_penjualan"
 with st.container(horizontal=True):
     st.metric("Unit terjual (nota)", f"{keluar:,}".replace(",", "."), border=True)
     st.metric("Unit masuk dari QC", f"{masuk:,}".replace(",", "."), border=True)
-    st.metric("Selisih stok", f"{masuk - keluar:+,}".replace(",", "."), "positif = stok bertambah", delta_color="off", border=True)
+    st.metric("Selisih stok", f"{masuk - keluar:+,}".replace(",", "."), "positif = stok bertambah", delta_color="off", delta_arrow="off", border=True)
     st.metric("Estimasi nilai penjualan", format_rupiah(nilai), border=True)
 
 c1, c2 = st.columns(2)

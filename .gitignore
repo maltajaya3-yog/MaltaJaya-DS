@@ -10,6 +10,7 @@ venv/
 .env
 .env.*
 .streamlit/secrets.toml
+.agents/
 
 # Office temporary lock files
 ~$*.xlsx
