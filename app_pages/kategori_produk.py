@@ -33,19 +33,28 @@ pct_valid = (total_valid / total_produk * 100) if total_produk else 0.0
 median_harga = df["harga_jual"].median() if not df.empty else None
 
 with st.container(horizontal=True):
-    st.metric("Total produk", f"{total_produk:,}".replace(",", "."), border=True)
+    st.metric(
+        "Total produk",
+        f"{total_produk:,}".replace(",", "."),
+        delta="Katalog aktif",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
     st.metric(
         "Kategori tabel",
         f"{df['sub_kategori'].nunique()}",
-        delta=selected_kat,
+        delta="Semua kategori" if selected_kat == "Semua" else selected_kat,
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     st.metric(
         "Kode terverifikasi",
         f"{total_valid:,}".replace(",", "."),
         delta=f"{pct_valid:.1f}% dari total",
-        delta_color="normal",
+        delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     st.metric(
@@ -53,9 +62,17 @@ with st.container(horizontal=True):
         f"{total_tmp:,}".replace(",", "."),
         delta=f"{total_dup} duplikat (-DUP)",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
-    st.metric("Median harga jual", format_rupiah(median_harga), border=True)
+    st.metric(
+        "Median harga jual",
+        format_rupiah(median_harga),
+        delta="Harga tengah katalog",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
 
 if summary.empty:
     st.warning("Tidak ada data produk untuk filter yang dipilih.")
@@ -94,7 +111,7 @@ with st.container(border=True):
             "Kode sementara (TMP)",
             "Duplikat (-DUP)",
         ],
-        range=["#0078D4", "#D83B01", "#FFB900"],
+        range=["#456a41", "#c0703a", "#cfa649"],
     )
 
     chart_counts = (
@@ -163,7 +180,7 @@ with col_left:
                             title="Sheet",
                             scale=alt.Scale(
                                 domain=["PATUNG", "SALIB"],
-                                range=["#0078D4", "#D83B01"],
+                                range=["#456a41", "#c0703a"],
                             ),
                             legend=alt.Legend(orient="top"),
                         ),
@@ -197,7 +214,7 @@ with col_left:
                         title="Sheet",
                         scale=alt.Scale(
                             domain=["PATUNG", "SALIB"],
-                            range=["#0078D4", "#107C10"],
+                            range=["#456a41", "#cfa649"],
                         ),
                         legend=alt.Legend(orient="top"),
                     ),
@@ -220,7 +237,7 @@ with col_left:
             )
             range_rule = (
                 alt.Chart(size_df)
-                .mark_rule(strokeWidth=4, color="#8764B8")
+                .mark_rule(strokeWidth=4, color="#8C9388")
                 .encode(
                     y=alt.Y(
                         "sub_kategori_label:N",
@@ -239,7 +256,7 @@ with col_left:
             )
             min_dots = (
                 alt.Chart(size_df)
-                .mark_circle(size=55, color="#0078D4")
+                .mark_circle(size=55, color="#456a41")
                 .encode(
                     y=alt.Y("sub_kategori_label:N", sort=size_df["sub_kategori_label"].tolist()),
                     x="min_cm:Q",
@@ -247,7 +264,7 @@ with col_left:
             )
             max_dots = (
                 alt.Chart(size_df)
-                .mark_circle(size=55, color="#D83B01")
+                .mark_circle(size=55, color="#974330")
                 .encode(
                     y=alt.Y("sub_kategori_label:N", sort=size_df["sub_kategori_label"].tolist()),
                     x="max_cm:Q",
@@ -290,7 +307,7 @@ with col_right:
                     title="Sheet",
                     scale=alt.Scale(
                         domain=["PATUNG", "SALIB"],
-                        range=["#0078D4", "#107C10"],
+                        range=["#456a41", "#cfa649"],
                     ),
                     legend=alt.Legend(orient="top"),
                 ),

@@ -48,17 +48,31 @@ def format_rupiah(value: float | int | None) -> str:
     return f"{sign}Rp{abs(int(round(value))):,}".replace(",", ".")
 
 
-def render_source_banner(source_label: str, is_missing: bool, context: str = "") -> None:
+def render_source_banner(
+    source_label: str,
+    is_missing: bool,
+    context: str = "",
+    show_upload_cta: bool = True,
+) -> None:
     """Display the active real data source or prompt to upload real data."""
     suffix = f" — {context}" if context else ""
     if is_missing:
         st.info(
             f"Data real untuk **{context or 'modul ini'}** belum dimuat. "
-            "Unggah `KENAN Processed.xlsx` atau file CSV terkait pada halaman **Sumber data & kamus**.",
+            "Unggah file CSV terkait (atau workbook `KENAN Processed.xlsx` yang memuat sheet acuan) "
+            "pada halaman **Sumber data & kamus**.",
             icon=":material/upload_file:",
         )
+        if show_upload_cta and not st.session_state.get("embed_mode", False):
+            btn_key = f"cta_upload_{re.sub(r'[^a-z0-9]+', '_', context.lower()).strip('_') or 'default'}"
+            if st.button(
+                "Buka Sumber data & kamus",
+                icon=":material/menu_book:",
+                key=btn_key,
+            ):
+                st.switch_page("app_pages/sumber_data_kamus.py")
     else:
-        st.badge(f"Sumber: {source_label}{suffix}", icon=":material/database:", color="blue")
+        st.badge(f"Sumber: {source_label}{suffix}", icon=":material/database:", color="green")
 
 
 @st.cache_data(ttl="15m", max_entries=10)

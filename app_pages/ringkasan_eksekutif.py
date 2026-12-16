@@ -84,7 +84,7 @@ def _render_piutang_tab(df_piutang: pd.DataFrame, src: str, is_missing: bool, pr
                             title="Risiko / status",
                             scale=alt.Scale(
                                 domain=["Tinggi", "Sedang", "Rendah"],
-                                range=["#E81123", "#FFB900", "#107C10"],
+                                range=["#974330", "#cfa649", "#456a41"],
                             ),
                             legend=alt.Legend(orient="top"),
                         ),
@@ -182,7 +182,7 @@ def _render_mutasi_tab(df_mutasi: pd.DataFrame, src: str, is_missing: bool, sele
                         title="Alur stok",
                         scale=alt.Scale(
                             domain=["Masuk (Lolos QC)", "Keluar (Nota)"],
-                            range=["#0078D4", "#D83B01"],
+                            range=["#456a41", "#cfa649"],
                         ),
                         legend=alt.Legend(orient="top"),
                     ),
@@ -209,7 +209,7 @@ def _render_mutasi_tab(df_mutasi: pd.DataFrame, src: str, is_missing: bool, sele
                     color=alt.Color(
                         "kategori:N",
                         title="Sheet",
-                        scale=alt.Scale(domain=["PATUNG", "SALIB"], range=["#0078D4", "#107C10"]),
+                        scale=alt.Scale(domain=["PATUNG", "SALIB"], range=["#456a41", "#cfa649"]),
                         legend=alt.Legend(orient="top"),
                     ),
                     tooltip=["kategori", "sub_kategori", "stok_keluar_nota"],
@@ -256,7 +256,7 @@ def _render_kas_tab(df_kas: pd.DataFrame, src: str, is_missing: bool) -> None:
                         title="Arus kas",
                         scale=alt.Scale(
                             domain=["Pemasukan", "Pengeluaran"],
-                            range=["#107C10", "#D83B01"],
+                            range=["#456a41", "#974330"],
                         ),
                         legend=alt.Legend(orient="top"),
                     ),
@@ -275,7 +275,7 @@ def _render_kas_tab(df_kas: pd.DataFrame, src: str, is_missing: bool) -> None:
             st.subheader("Tren saldo kas akhir")
             chart_saldo = (
                 alt.Chart(df_kas)
-                .mark_area(line={"color": "#0078D4"}, color="#D9ECFA")
+                .mark_area(line={"color": "#0f2227"}, color="#E5E2DC")
                 .encode(
                     x=alt.X("bulan:N", title="Bulan"),
                     y=alt.Y("saldo_akhir:Q", title="Saldo akhir (Rp)"),
@@ -317,16 +317,38 @@ with st.container(border=True):
     total_kotor = float(df_pay["jumlah_kotor"].sum()) if not df_pay.empty and "jumlah_kotor" in df_pay.columns else 0.0
 
     with st.container(horizontal=True):
-        st.metric("Total katalog SKU", f"{total_sku:,}".replace(",", "."), border=True)
+        st.metric(
+            "Total katalog SKU",
+            f"{total_sku:,}".replace(",", "."),
+            delta="Sheet PATUNG & SALIB" if selected_kat == "Semua" else f"Sheet {selected_kat}",
+            delta_color="off",
+            delta_arrow="off",
+            border=True,
+        )
         st.metric(
             "Kelengkapan kode SKU",
             f"{pct_sku:.1f}%",
             delta=f"{total_tmp} TMP-* tersisa",
             delta_color="off",
+            delta_arrow="off",
             border=True,
         )
-        st.metric("Karyawan tercatat", f"{len(df_pay):,}".replace(",", "."), border=True)
-        st.metric("Total payroll kotor", format_rupiah(total_kotor), border=True)
+        st.metric(
+            "Karyawan tercatat",
+            f"{len(df_pay):,}".replace(",", "."),
+            delta="Rekap payroll aktif",
+            delta_color="off",
+            delta_arrow="off",
+            border=True,
+        )
+        st.metric(
+            "Total payroll kotor",
+            format_rupiah(total_kotor),
+            delta="Periode 2 mingguan",
+            delta_color="off",
+            delta_arrow="off",
+            border=True,
+        )
 
 # Section 2: Main Quest Business Analytics (Piutang, Mutasi Stok, Kas Bulanan)
 st.subheader("Indikator bisnis utama (Piutang, mutasi stok, & kas)")

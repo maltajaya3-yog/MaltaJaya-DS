@@ -31,7 +31,7 @@ defisit = df[df["arus_kas_bersih"] < 0]
 with st.container(horizontal=True):
     st.metric("Saldo akhir terakhir", format_rupiah(float(df["saldo_akhir"].iloc[-1])), border=True)
     st.metric("Total pemasukan", format_rupiah(total_in), border=True)
-    st.metric("Total pengeluaran", format_rupiah(total_out), f"{rasio:.0f}% dari pemasukan", delta_color="off", border=True)
+    st.metric("Total pengeluaran", format_rupiah(total_out), f"{rasio:.0f}% dari pemasukan", delta_color="off", delta_arrow="off", border=True)
     st.metric("Bulan defisit", f"{len(defisit)} bulan", border=True)
 
 with st.container(border=True):
