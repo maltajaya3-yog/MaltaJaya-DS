@@ -1,4 +1,4 @@
-"""Executive overview answering Main Quest business questions and summarizing wrangling readiness."""
+"""Executive overview answering business questions and summarizing wrangling readiness."""
 
 import altair as alt
 import pandas as pd
@@ -8,58 +8,12 @@ from utils.data import format_rupiah, get_master_produk, render_source_banner
 from utils.operational_data import get_dataset
 from utils.privacy import mask_dataframe
 
-if not st.session_state.get("embed_mode", False):
-    st.caption(
-        "Ringkasan eksekutif untuk Owner & Manajer: kesiapan katalog/payroll serta "
-        "analisis piutang toko, mutasi stok, dan tren kas bulanan."
-    )
 
-privacy_on = st.session_state.get("privacy_masking", True)
-selected_kat = st.session_state.get("filter_kategori", "Semua")
+def _render_piutang_tab(df_piutang: pd.DataFrame, src: str, is_missing: bool, privacy_on: bool) -> None:
+    render_source_banner(src, is_missing, context="Piutang per toko")
+    if df_piutang.empty:
+        return
 
-df_master, src_master, syn_master = get_master_produk()
-df_pay, src_pay, syn_pay = get_dataset("payroll")
-df_piutang, src_piu, syn_piu = get_dataset("piutang")
-df_mutasi, src_mut, syn_mut = get_dataset("mutasi_stok")
-df_kas, src_kas, syn_kas = get_dataset("kas_bulanan")
-
-# Section 1: Katalog & Payroll Readiness
-with st.container(border=True):
-    st.subheader("Kesiapan data katalog & penggajian")
-    render_source_banner(src_master, syn_master, context="Katalog & payroll")
-
-    df_cat = df_master if selected_kat == "Semua" else df_master[df_master["kategori"] == selected_kat]
-    total_sku = len(df_cat)
-    valid_sku = int((~df_cat["is_tmp"] & ~df_cat["is_dup"]).sum())
-    pct_sku = (valid_sku / total_sku * 100) if total_sku else 0.0
-    total_tmp = int(df_cat["is_tmp"].sum())
-    total_kotor = float(df_pay["jumlah_kotor"].sum()) if "jumlah_kotor" in df_pay.columns else 0.0
-
-    with st.container(horizontal=True):
-        st.metric("Total katalog SKU", f"{total_sku:,}".replace(",", "."), border=True)
-        st.metric(
-            "Kelengkapan kode SKU",
-            f"{pct_sku:.1f}%",
-            delta=f"{total_tmp} TMP-* tersisa",
-            delta_color="off",
-            border=True,
-        )
-        st.metric("Karyawan tercatat", f"{len(df_pay):,}".replace(",", "."), border=True)
-        st.metric("Total payroll kotor", format_rupiah(total_kotor), border=True)
-
-# Section 2: Main Quest Business Analytics (Piutang, Mutasi Stok, Kas Bulanan)
-st.subheader("Indikator bisnis utama (Piutang, mutasi stok, & kas)")
-render_source_banner(
-    src_piu,
-    syn_piu or syn_mut or syn_kas,
-    context="Piutang toko, mutasi stok, & kas bulanan",
-)
-
-tab_piutang, tab_mutasi, tab_kas = st.tabs(
-    ["Piutang toko berisiko", "Mutasi stok & penjualan", "Tren kas bulanan"]
-)
-
-with tab_piutang:
     df_piu_view = mask_dataframe(
         df_piutang,
         privacy_on,
@@ -185,10 +139,19 @@ with tab_piutang:
             },
         )
 
-with tab_mutasi:
+
+def _render_mutasi_tab(df_mutasi: pd.DataFrame, src: str, is_missing: bool, selected_kat: str) -> None:
+    render_source_banner(src, is_missing, context="Mutasi stok & penjualan")
+    if df_mutasi.empty:
+        return
+
     mut_df = df_mutasi if selected_kat == "Semua" else df_mutasi[df_mutasi["kategori"] == selected_kat]
-    total_in = int(mut_df["stok_masuk_qc"].sum()) if not mut_df.empty else 0
-    total_out = int(mut_df["stok_keluar_nota"].sum()) if not mut_df.empty else 0
+    if mut_df.empty:
+        st.info("Tidak ada data mutasi stok untuk kategori yang dipilih.")
+        return
+
+    total_in = int(mut_df["stok_masuk_qc"].sum())
+    total_out = int(mut_df["stok_keluar_nota"].sum())
     net_mut = total_in - total_out
 
     with st.container(horizontal=True):
@@ -255,10 +218,15 @@ with tab_mutasi:
             )
             st.altair_chart(chart_sub_mut, alt="Ranking sub-kategori berdasarkan total unit keluar")
 
-with tab_kas:
-    tot_masuk = float(df_kas["pemasukan"].sum()) if not df_kas.empty else 0.0
-    tot_keluar = float(df_kas["pengeluaran"].sum()) if not df_kas.empty else 0.0
-    saldo_terakhir = float(df_kas["saldo_akhir"].iloc[-1]) if not df_kas.empty else 0.0
+
+def _render_kas_tab(df_kas: pd.DataFrame, src: str, is_missing: bool) -> None:
+    render_source_banner(src, is_missing, context="Kas bulanan")
+    if df_kas.empty:
+        return
+
+    tot_masuk = float(df_kas["pemasukan"].sum())
+    tot_keluar = float(df_kas["pengeluaran"].sum())
+    saldo_terakhir = float(df_kas["saldo_akhir"].iloc[-1])
 
     with st.container(horizontal=True):
         st.metric("Total pemasukan", format_rupiah(tot_masuk), border=True)
@@ -319,3 +287,59 @@ with tab_kas:
                 .properties(height=300)
             )
             st.altair_chart(chart_saldo, alt="Grafik area perkembangan saldo kas akhir bulanan")
+
+
+if not st.session_state.get("embed_mode", False):
+    st.caption(
+        "Ringkasan eksekutif untuk Owner & Manajer: kesiapan katalog/payroll serta "
+        "analisis piutang toko, mutasi stok, dan tren kas bulanan."
+    )
+
+privacy_on = st.session_state.get("privacy_masking", True)
+selected_kat = st.session_state.get("filter_kategori", "Semua")
+
+df_master, src_master, miss_master = get_master_produk()
+df_pay, src_pay, miss_pay = get_dataset("payroll")
+df_piutang, src_piu, miss_piu = get_dataset("piutang")
+df_mutasi, src_mut, miss_mut = get_dataset("mutasi_stok")
+df_kas, src_kas, miss_kas = get_dataset("kas_bulanan")
+
+# Section 1: Katalog & Payroll Readiness
+with st.container(border=True):
+    st.subheader("Kesiapan data katalog & penggajian")
+    render_source_banner(src_master, miss_master, context="Katalog & payroll")
+
+    df_cat = df_master if selected_kat == "Semua" else df_master[df_master["kategori"] == selected_kat]
+    total_sku = len(df_cat)
+    valid_sku = int((~df_cat["is_tmp"] & ~df_cat["is_dup"]).sum()) if total_sku else 0
+    pct_sku = (valid_sku / total_sku * 100) if total_sku else 0.0
+    total_tmp = int(df_cat["is_tmp"].sum()) if total_sku else 0
+    total_kotor = float(df_pay["jumlah_kotor"].sum()) if not df_pay.empty and "jumlah_kotor" in df_pay.columns else 0.0
+
+    with st.container(horizontal=True):
+        st.metric("Total katalog SKU", f"{total_sku:,}".replace(",", "."), border=True)
+        st.metric(
+            "Kelengkapan kode SKU",
+            f"{pct_sku:.1f}%",
+            delta=f"{total_tmp} TMP-* tersisa",
+            delta_color="off",
+            border=True,
+        )
+        st.metric("Karyawan tercatat", f"{len(df_pay):,}".replace(",", "."), border=True)
+        st.metric("Total payroll kotor", format_rupiah(total_kotor), border=True)
+
+# Section 2: Main Quest Business Analytics (Piutang, Mutasi Stok, Kas Bulanan)
+st.subheader("Indikator bisnis utama (Piutang, mutasi stok, & kas)")
+
+tab_piutang, tab_mutasi, tab_kas = st.tabs(
+    ["Piutang toko berisiko", "Mutasi stok & penjualan", "Tren kas bulanan"]
+)
+
+with tab_piutang:
+    _render_piutang_tab(df_piutang, src_piu, miss_piu, privacy_on)
+
+with tab_mutasi:
+    _render_mutasi_tab(df_mutasi, src_mut, miss_mut, selected_kat)
+
+with tab_kas:
+    _render_kas_tab(df_kas, src_kas, miss_kas)

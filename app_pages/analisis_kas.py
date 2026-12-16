@@ -9,8 +9,10 @@ from utils.operational_data import get_dataset
 if not st.session_state.get("embed_mode", False):
     st.caption("Pertanyaan bisnis 3 — bagaimana tren kas bulanan: pemasukan, pengeluaran, dan saldo?")
 
-df, src, syn = get_dataset("kas_bulanan")
-render_source_banner(src, syn, context="Kas bulanan")
+df, src, is_missing = get_dataset("kas_bulanan")
+render_source_banner(src, is_missing, context="Kas bulanan")
+if df.empty:
+    st.stop()
 
 df = df.sort_values("bulan").copy()
 df["bulan"] = df["bulan"].astype(str)

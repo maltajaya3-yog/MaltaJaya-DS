@@ -15,12 +15,14 @@ st.caption(
 privacy_on = st.session_state.get("privacy_masking", True)
 selected_kat = st.session_state.get("filter_kategori", "Semua")
 
-df_dup, src_dup, syn_dup = get_dataset("review_duplicate_kode")
-df_hu, src_hu, syn_hu = get_dataset("review_harga_ukuran")
-df_pn, src_pn, syn_pn = get_dataset("review_payroll_nota")
-df_master, src_m, syn_m = get_master_produk()
+df_dup, src_dup, miss_dup = get_dataset("review_duplicate_kode")
+df_hu, src_hu, miss_hu = get_dataset("review_harga_ukuran")
+df_pn, src_pn, miss_pn = get_dataset("review_payroll_nota")
+df_master, src_m, miss_m = get_master_produk()
 
-render_source_banner(src_dup, syn_dup, context="Audit kualitas data")
+render_source_banner(src_dup, miss_dup, context="Audit kualitas data")
+if df_dup.empty and df_hu.empty and df_pn.empty and df_master.empty:
+    st.stop()
 
 if selected_kat != "Semua":
     df_dup = df_dup[df_dup["kategori"] == selected_kat].copy()
