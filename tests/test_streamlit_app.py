@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import io
+import json
+import os
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest import mock
 from pathlib import Path
 
 import pandas as pd
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from utils.operational_data import parse_uploaded_csv, parse_uploaded_workbook
 from utils.privacy import mask_dataframe, mask_payroll_and_absensi
+
+# Pengujian halaman tanpa backend; gerbang token diuji terpisah di TestOwnerAccess.
+os.environ.setdefault("DS_ALLOW_ANONYMOUS", "1")
 
 ROOT = Path(__file__).resolve().parent.parent
 APP_PATH = str(ROOT / "streamlit_app.py")
@@ -255,34 +264,73 @@ class TestStreamlitDashboard(unittest.TestCase):
         self.assertEqual(len(datasets["piutang"]), 1)
 
 
-class TestDatabaseSource(unittest.TestCase):
-    def test_piutang_status_and_cash_balance_derivation(self) -> None:
-        from utils.db_source import _finish
+class _FakeBackend(BaseHTTPRequestHandler):
+    """Meniru GET /ds/datasets dan /ds/datasets/<key> dari backend Maltajaya."""
 
-        piu = _finish("piutang", pd.DataFrame({
-            "toko_id": ["A", "B", "C"], "nama_toko": ["A", "B", "C"], "kota": ["X"] * 3,
-            "total_tagihan": [100, 200, 300], "total_bayar": [100, 50, 0], "sisa_piutang": [0, 150, 300],
-            "jatuh_tempo": [None, None, None], "hari_lewat_tempo": [12, 0, 40],
-            "skor_risiko_ai": [None, 0.2, 0.9], "kategori_risiko": [None, "Rendah", "Tinggi"],
-        }))
-        self.assertEqual(piu["status_piutang"].tolist(), ["Lunas", "Tempo Berjalan", "Menunggak"])
-        self.assertEqual(piu.loc[0, "hari_lewat_tempo"], 0)
+    def log_message(self, *args) -> None:  # noqa: D401 - senyapkan log server uji
+        pass
 
-        kas = _finish("kas_bulanan", pd.DataFrame({
-            "bulan": ["2026-10", "2026-11"], "pemasukan": [100, 50], "pengeluaran": [40, 80], "arus_kas_bersih": [60, -30],
-        }))
-        self.assertEqual(kas["saldo_akhir"].tolist(), [60, 30])
+    def do_GET(self) -> None:  # noqa: N802
+        token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        if token != "token-owner":
+            body, status = {"success": False, "error": {"code": "FORBIDDEN", "message": "Dasbor data hanya untuk Owner & Manajer."}}, 403
+        elif self.path.endswith("/ds/datasets/piutang"):
+            rows = [{"toko_id": "C-1", "nama_toko": "Toko Uji", "kota": "Bantul", "total_tagihan": "500000", "total_bayar": "0",
+                     "sisa_piutang": "500000", "hari_lewat_tempo": 75, "status_piutang": "Menunggak",
+                     "skor_risiko_ai": 0.8, "kategori_risiko": "Tinggi", "jatuh_tempo": "2026-10-01", "tanggal_nota": "2026-09-01"}]
+            body, status = {"success": True, "data": {"dataset": "piutang", "rows": rows}}, 200
+        elif "/ds/datasets/" in self.path:
+            body, status = {"success": True, "data": {"rows": []}}, 200
+        else:
+            body, status = {"success": True, "data": ["piutang", "mutasi_stok", "kas_bulanan"]}, 200
+        raw = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
-    def test_no_database_configured_returns_none(self) -> None:
-        import os
-        from utils import db_source
 
-        old = os.environ.pop("DS_DATABASE_URL", None)
-        try:
-            self.assertIsNone(db_source.load_from_database("piutang"))
-        finally:
-            if old is not None:
-                os.environ["DS_DATABASE_URL"] = old
+class TestOwnerAccess(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = HTTPServer(("127.0.0.1", 0), _FakeBackend)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.env = {"DS_API_BASE_URL": f"http://127.0.0.1:{cls.server.server_port}/api/v1", "DS_ALLOW_ANONYMOUS": ""}
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+
+    def _run(self, token: str | None, page: str | None = None) -> AppTest:
+        st.cache_data.clear()
+        with mock.patch.dict(os.environ, self.env):
+            at = AppTest.from_file(APP_PATH, default_timeout=30)
+            if token:
+                at.query_params["token"] = token
+            at.run()
+            if page:
+                at.switch_page(page).run()
+        return at
+
+    def test_without_token_dashboard_is_locked(self) -> None:
+        at = self._run(None)
+        self.assertFalse(at.exception)
+        self.assertIn("hanya untuk Owner & Manajer", " ".join(i.value for i in at.info))
+        self.assertEqual(len(at.metric), 0)
+
+    def test_non_owner_token_is_rejected(self) -> None:
+        at = self._run("token-admin")
+        self.assertFalse(at.exception)
+        self.assertIn("Dasbor data hanya untuk Owner & Manajer.", " ".join(w.value for w in at.warning))
+        self.assertEqual(len(at.metric), 0)
+
+    def test_owner_token_reads_app_data_with_names_masked(self) -> None:
+        at = self._run("token-owner", "app_pages/analisis_piutang.py")
+        self.assertFalse(at.exception)
+        self.assertGreater(len(at.metric), 0)
+        shown = " ".join(str(df.value.to_csv()) for df in at.dataframe)
+        self.assertNotIn("Toko Uji", shown)
 
 
 if __name__ == "__main__":

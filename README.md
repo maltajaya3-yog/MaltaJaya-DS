@@ -117,13 +117,13 @@ pip install -r requirements.txt
 ```powershell
 python -m unittest discover -s tests -v
 ```
-Pastikan seluruh **6 tes** lulus (`OK`).
+Pastikan seluruh tes lulus (`OK`).
 
 ### C. Jalankan Dasbor Streamlit
 ```powershell
 python -m streamlit run streamlit_app.py --server.port 8501
 ```
-Buka browser ke `http://localhost:8501`.
+Buka browser ke `http://localhost:8501`. Tanpa token dari aplikasi web, dasbor terkunci. Untuk mencoba tanpa backend, jalankan dengan `DS_ALLOW_ANONYMOUS=1` (PowerShell: `$env:DS_ALLOW_ANONYMOUS="1"`; macOS/Linux: `DS_ALLOW_ANONYMOUS=1 python -m streamlit run ...`).
 
 ### D. Menjalankan Pipeline Data Wrangling & Memuat Data Riil Lokal *(Opsional)*
 Bagi anggota tim yang memegang file mentah `KENAN.xlsx` secara lokal (jangan pernah di-commit):
@@ -163,31 +163,23 @@ Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe d
 
 ---
 
-### Sumber Data dari Database Aplikasi (Piutang, Mutasi Stok, Kas)
-Halaman **Analisis piutang toko**, **Penjualan & mutasi stok**, **Tren kas bulanan**, dan bagian terkait di **Ringkasan eksekutif** membaca data langsung dari database PostgreSQL (Neon) milik aplikasi web, sehingga dasbor online selalu menampilkan transaksi terbaru tanpa menyimpan file data di repositori publik. Urutan sumber: unggahan sesi → database aplikasi → file lokal `data/processed/`.
+### Akses Owner & Data dari Aplikasi Web
+Dasbor berisi data UMKM, jadi **hanya bisa dibuka oleh Owner & Manajer lewat menu Analisis data di aplikasi web**. Pengunjung tanpa token yang sah hanya melihat pesan akses terbatas.
 
-- Koneksi memakai akun database **hanya-baca**; setiap query juga dijalankan dalam transaksi *read-only*.
-- Nama toko tidak pernah dibaca dari database. Dasbor publik hanya menampilkan **kode pelanggan** dan kota.
-- Data di-cache 5 menit; transaksi baru di aplikasi muncul paling lambat 5 menit kemudian.
+Alurnya memakai token dasbor dari backend (`MaltaJaya-Backend/src/modules/ds`):
+1. Aplikasi web meminta token lewat `POST /analytics/ds-token` (hanya Owner & Manajer, berlaku 1 jam), lalu membuka dasbor dengan `?token=...`.
+2. Dasbor memeriksa token ke `GET /ds/datasets`. Token palsu, kedaluwarsa, atau milik role lain ditolak.
+3. Halaman **Analisis piutang toko**, **Penjualan & mutasi stok**, dan **Tren kas bulanan** mengambil data langsung dari `GET /ds/datasets/<key>` (cache 5 menit). Streamlit tidak menyimpan kredensial database.
 
-**1. Buat akun hanya-baca di Neon** (Neon Console → SQL Editor, pilih database aplikasi). Ganti `PASSWORD_KUAT`:
-```sql
-CREATE ROLE dashboard_reader WITH LOGIN PASSWORD 'PASSWORD_KUAT';
-GRANT CONNECT ON DATABASE neondb TO dashboard_reader;
-GRANT USAGE ON SCHEMA public TO dashboard_reader;
-GRANT SELECT ON customers, products, sales_invoices, invoice_items, receivable_entries,
-               stock_movements, cash_transactions, ai_risk_predictions,
-               v_customer_receivable_balances, v_monthly_cash_summary TO dashboard_reader;
-ALTER ROLE dashboard_reader SET default_transaction_read_only = on;
-```
-Akun ini sengaja tidak diberi akses ke tabel `users`, `employees`, payroll, maupun absensi.
+Urutan sumber data: unggahan sesi → aplikasi web (token Owner) → Google Sheets → file lokal `data/processed/`. Mode privasi aktif secara bawaan.
 
-**2. Isi Secrets di Streamlit Community Cloud** (App → Settings → Secrets), memakai connection string Neon dengan user `dashboard_reader`:
+**Secrets di Streamlit Community Cloud** (App → Settings → Secrets):
 ```toml
-[database]
-url = "postgresql://dashboard_reader:PASSWORD_KUAT@HOST-NEON/neondb?sslmode=require"
+[backend]
+api_url = "https://maltajaya-neon-preview-api.vercel.app/api/v1"
 ```
-Untuk menjalankan di lokal, isi variabel lingkungan `DS_DATABASE_URL` atau file `.streamlit/secrets.toml` (sudah diabaikan `.gitignore`).
+
+**Menjalankan di lokal tanpa backend:** `DS_ALLOW_ANONYMOUS=1 streamlit run streamlit_app.py`. Variabel ini hanya untuk pengembangan dan pengujian otomatis. **Jangan dipasang di Streamlit Cloud.**
 
 ---
 

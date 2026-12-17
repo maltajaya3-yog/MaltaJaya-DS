@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from utils.app_access import require_owner_access
 from utils.gsheets_sync import is_gsheets_configured, trigger_gsheets_sync
 
 LOGO_PATH = Path(__file__).resolve().parent / "logo" / "Full color.png"
@@ -17,6 +18,9 @@ st.set_page_config(
 # Detect ?compact=true (paired with Streamlit's built-in ?embed=true) for Vite/React iframes
 compact_param = str(st.query_params.get("compact", "false")).lower() in ("true", "1", "yes")
 st.session_state["embed_mode"] = compact_param
+
+# Semua halaman berisi data UMKM: wajib token Owner & Manajer dari aplikasi web.
+require_owner_access()
 
 if not compact_param and LOGO_PATH.exists():
     st.logo(str(LOGO_PATH), size="large")

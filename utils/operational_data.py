@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from utils.db_source import SOURCE_LABEL, load_from_database
+from utils.app_access import SOURCE_LABEL, load_from_app
 from utils.data import (
     PROCESSED_DIR,
     REVIEW_DIR,
@@ -78,15 +78,15 @@ DATASET_SPECS: dict[str, dict[str, Any]] = {
 
 
 def get_dataset(key: str) -> tuple[pd.DataFrame, str, bool]:
-    """Load real dataset using priority: uploaded session -> app database -> live Google Sheets -> local disk -> empty placeholder."""
+    """Load real dataset using priority: uploaded session -> Maltajaya app API (Owner token) -> live Google Sheets -> local disk -> empty placeholder."""
     spec = DATASET_SPECS[key]
     uploaded = st.session_state.get("uploaded_datasets", {})
     if key in uploaded:
         return uploaded[key].copy(), "Unggahan sesi", False
 
-    from_db = load_from_database(key)
-    if from_db is not None:
-        return from_db.copy(), SOURCE_LABEL, False
+    from_app = load_from_app(key)
+    if from_app is not None:
+        return from_app.copy(), SOURCE_LABEL, False
 
     from utils.gsheets_sync import get_live_gsheets_datasets
 
