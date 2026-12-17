@@ -1,4 +1,4 @@
-"""Category-level product & TMP code analytics grouped by Excel table titles."""
+"""Category-level product analytics grouped by Excel table titles."""
 
 import altair as alt
 import streamlit as st
@@ -26,11 +26,11 @@ df = df_all if selected_kat == "Semua" else df_all[df_all["kategori"] == selecte
 
 summary = summarize_by_subkategori(df)
 total_produk = len(df)
-total_tmp = int(df["is_tmp"].sum())
-total_dup = int(df["is_dup"].sum())
-total_valid = total_produk - total_tmp - total_dup
-pct_valid = (total_valid / total_produk * 100) if total_produk else 0.0
 median_harga = df["harga_jual"].median() if not df.empty else None
+max_harga = df["harga_jual"].max() if not df.empty else None
+min_cm = df["ukuran_cm"].min() if "ukuran_cm" in df.columns else None
+max_cm = df["ukuran_cm"].max() if "ukuran_cm" in df.columns else None
+rentang_cm = f"{min_cm:.0f}–{max_cm:.0f} cm" if min_cm is not None and max_cm is not None else "-"
 
 with st.container(horizontal=True):
     st.metric(
@@ -50,25 +50,17 @@ with st.container(horizontal=True):
         border=True,
     )
     st.metric(
-        "Kode terverifikasi",
-        f"{total_valid:,}".replace(",", "."),
-        delta=f"{pct_valid:.1f}% dari total",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
-    st.metric(
-        "Kode sementara (TMP)",
-        f"{total_tmp:,}".replace(",", "."),
-        delta=f"{total_dup} duplikat (-DUP)",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
-    st.metric(
         "Median harga jual",
         format_rupiah(median_harga),
         delta="Harga tengah katalog",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+    )
+    st.metric(
+        "Rentang ukuran",
+        rentang_cm,
+        delta=f"Max {format_rupiah(max_harga)}",
         delta_color="off",
         delta_arrow="off",
         border=True,
@@ -83,39 +75,27 @@ with st.container(border=True):
     with header_left:
         st.subheader("Jumlah produk per kategori tabel")
         st.caption(
-            "Menunjukkan proporsi kode terverifikasi, kode sementara (TMP), "
-            "dan duplikat (-DUP) di setiap judul tabel."
+            "Menunjukkan distribusi jumlah produk pada setiap judul tabel di sheet PATUNG dan SALIB."
         )
     with header_right:
         sort_mode = st.segmented_control(
             "Urutkan grafik",
-            options=["Total produk", "Kode TMP terbanyak"],
+            options=["Total produk", "Median harga"],
             default="Total produk",
             label_visibility="collapsed",
         )
 
-    sort_col = "kode_tmp" if sort_mode == "Kode TMP terbanyak" else "total_produk"
-    order_labels = summary.sort_values(sort_col, ascending=False)[
-        "sub_kategori_label"
-    ].tolist()
-
-    status_counts = (
-        df.groupby(["sub_kategori_label", "sub_kategori", "kategori", "status_kode"])
-        .size()
-        .reset_index(name="jumlah")
-    )
+    sort_col = "median_harga" if sort_mode == "Median harga" else "total_produk"
+    ordered_summary = summary.sort_values(sort_col, ascending=False)
+    order_labels = ordered_summary["sub_kategori_label"].tolist()
 
     color_scale = alt.Scale(
-        domain=[
-            "Terverifikasi",
-            "Kode sementara (TMP)",
-            "Duplikat (-DUP)",
-        ],
-        range=["#456a41", "#c0703a", "#cfa649"],
+        domain=["PATUNG", "SALIB"],
+        range=["#456a41", "#cfa649"],
     )
 
     chart_counts = (
-        alt.Chart(status_counts)
+        alt.Chart(ordered_summary)
         .mark_bar(cornerRadiusEnd=3)
         .encode(
             y=alt.Y(
@@ -124,25 +104,25 @@ with st.container(border=True):
                 title=None,
                 axis=alt.Axis(labelLimit=260),
             ),
-            x=alt.X("jumlah:Q", title="Jumlah produk"),
+            x=alt.X("total_produk:Q", title="Jumlah produk"),
             color=alt.Color(
-                "status_kode:N",
-                title="Status kode",
+                "kategori:N",
+                title="Sheet",
                 scale=color_scale,
                 legend=alt.Legend(orient="top"),
             ),
             tooltip=[
                 alt.Tooltip("kategori:N", title="Sheet"),
                 alt.Tooltip("sub_kategori:N", title="Judul tabel"),
-                alt.Tooltip("status_kode:N", title="Status kode"),
-                alt.Tooltip("jumlah:Q", title="Jumlah produk", format=","),
+                alt.Tooltip("total_produk:Q", title="Jumlah produk", format=","),
+                alt.Tooltip("median_harga:Q", title="Median harga", format=",.0f"),
             ],
         )
         .properties(height=max(320, len(order_labels) * 26))
     )
     st.altair_chart(
         chart_counts,
-        alt="Grafik batang horizontal jumlah produk dan status kode per judul tabel PATUNG dan SALIB",
+        alt="Grafik batang horizontal jumlah produk per judul tabel PATUNG dan SALIB",
     )
 
 col_left, col_right = st.columns(2)
@@ -152,51 +132,12 @@ with col_left:
         st.subheader("Perbandingan metrik per kategori")
         metric_choice = st.segmented_control(
             "Pilih metrik kategori",
-            options=["Kode TMP-*", "Median harga", "Rentang ukuran (cm)"],
-            default="Kode TMP-*",
+            options=["Median harga", "Rentang ukuran (cm)"],
+            default="Median harga",
             label_visibility="collapsed",
         )
 
-        if metric_choice == "Kode TMP-*":
-            tmp_summary = summary[summary["kode_tmp"] > 0].sort_values(
-                "kode_tmp", ascending=False
-            )
-            if tmp_summary.empty:
-                st.info("Tidak ada kode TMP-* pada filter yang dipilih.")
-            else:
-                chart_tmp = (
-                    alt.Chart(tmp_summary)
-                    .mark_bar(cornerRadiusEnd=3)
-                    .encode(
-                        y=alt.Y(
-                            "sub_kategori_label:N",
-                            sort="-x",
-                            title=None,
-                            axis=alt.Axis(labelLimit=220),
-                        ),
-                        x=alt.X("kode_tmp:Q", title="Jumlah kode TMP-*"),
-                        color=alt.Color(
-                            "kategori:N",
-                            title="Sheet",
-                            scale=alt.Scale(
-                                domain=["PATUNG", "SALIB"],
-                                range=["#456a41", "#c0703a"],
-                            ),
-                            legend=alt.Legend(orient="top"),
-                        ),
-                        tooltip=[
-                            alt.Tooltip("sub_kategori:N", title="Judul tabel"),
-                            alt.Tooltip("kode_tmp:Q", title="Jumlah TMP-*"),
-                            alt.Tooltip("total_produk:Q", title="Total produk"),
-                        ],
-                    )
-                    .properties(height=max(260, len(tmp_summary) * 26))
-                )
-                st.altair_chart(
-                    chart_tmp,
-                    alt="Jumlah produk berkode TMP per judul tabel",
-                )
-        elif metric_choice == "Median harga":
+        if metric_choice == "Median harga":
             price_sorted = summary.sort_values("median_harga", ascending=False)
             chart_price = (
                 alt.Chart(price_sorted)
@@ -328,9 +269,6 @@ with st.container(border=True):
             "kategori",
             "sub_kategori",
             "total_produk",
-            "pct_terverifikasi",
-            "kode_tmp",
-            "kode_dup",
             "min_harga",
             "median_harga",
             "max_harga",
@@ -342,25 +280,16 @@ with st.container(border=True):
             data=display_summary.to_csv(index=False).encode("utf-8"),
             file_name="ringkasan_kategori_produk.csv",
             mime="text/csv",
-            icon=":material/download:",
         )
 
     st.dataframe(
         display_summary,
         hide_index=True,
-        alt="Ringkasan jumlah produk, kelengkapan kode, dan rentang harga per judul tabel",
+        alt="Ringkasan jumlah produk dan rentang harga per judul tabel",
         column_config={
             "kategori": st.column_config.TextColumn("Sheet", width="small"),
             "sub_kategori": st.column_config.TextColumn("Judul tabel (kategori)", width="large"),
             "total_produk": st.column_config.NumberColumn("Total", format="%,d"),
-            "pct_terverifikasi": st.column_config.ProgressColumn(
-                "Kode valid",
-                min_value=0,
-                max_value=100,
-                format="%.1f%%",
-            ),
-            "kode_tmp": st.column_config.NumberColumn("TMP-*", format="%,d"),
-            "kode_dup": st.column_config.NumberColumn("-DUP*", format="%,d"),
             "min_harga": st.column_config.NumberColumn("Harga min", format="Rp%,d"),
             "median_harga": st.column_config.NumberColumn("Median harga", format="Rp%,d"),
             "max_harga": st.column_config.NumberColumn("Harga max", format="Rp%,d"),

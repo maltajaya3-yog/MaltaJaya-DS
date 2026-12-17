@@ -1,4 +1,4 @@
-"""Data quality audit page covering duplicate codes, price/size anomalies, and payroll/nota findings."""
+"""Data quality audit page covering price/size anomalies, payroll/nota findings, and catalog summary."""
 
 import altair as alt
 import pandas as pd
@@ -9,42 +9,37 @@ from utils.operational_data import get_dataset
 from utils.privacy import mask_dataframe
 
 st.caption(
-    "Audit kualitas data dari tabel quarantine/review untuk konfirmasi PIC dan Manajer UMKM."
+    "Audit kualitas data untuk anomali harga, ukuran, dan catatan operasional payroll/nota."
 )
 
 privacy_on = st.session_state.get("privacy_masking", True)
 selected_kat = st.session_state.get("filter_kategori", "Semua")
 
-df_dup, src_dup, miss_dup = get_dataset("review_duplicate_kode")
 df_hu, src_hu, miss_hu = get_dataset("review_harga_ukuran")
 df_pn, src_pn, miss_pn = get_dataset("review_payroll_nota")
 df_master, src_m, miss_m = get_master_produk()
 
-render_source_banner(src_dup, miss_dup, context="Audit kualitas data")
-if df_dup.empty and df_hu.empty and df_pn.empty and df_master.empty:
+render_source_banner(src_hu, miss_hu, context="Audit kualitas data")
+if df_hu.empty and df_pn.empty and df_master.empty:
     st.stop()
 
-if selected_kat != "Semua":
-    df_dup = df_dup[df_dup["kategori"] == selected_kat].copy()
-    df_hu = df_hu[df_hu["kategori"] == selected_kat].copy()
+if not df_hu.empty and "kode" in df_hu.columns:
+    hu_kode = df_hu["kode"].fillna("").astype(str).str.upper()
+    df_hu = df_hu[~(hu_kode.str.startswith("TMP-") | hu_kode.str.contains("-DUP", regex=False))].copy()
 
-temp_dup_rows = df_dup[df_dup["kode_source"] == "TEMP_DUPLICATE"] if "kode_source" in df_dup.columns else df_dup
+if selected_kat != "Semua" and not df_hu.empty and "kategori" in df_hu.columns:
+    df_hu = df_hu[df_hu["kategori"] == selected_kat].copy()
+if selected_kat != "Semua" and not df_master.empty:
+    df_master = df_master[df_master["kategori"] == selected_kat].copy()
+
 missing_harga_cnt = int((df_hu["issue_type"] == "MISSING_HARGA").sum()) if "issue_type" in df_hu.columns else 0
 outlier_harga_cnt = int((df_hu["issue_type"] == "OUTLIER_HARGA_NON_500").sum()) if "issue_type" in df_hu.columns else 0
 
 with st.container(horizontal=True):
     st.metric(
-        "Duplikat butuh konfirmasi (-DUP*)",
-        len(temp_dup_rows),
-        delta="Menunggu tinjauan PIC",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
-    st.metric(
-        "Kelompok kode duplikat",
-        int(temp_dup_rows["kode_asli"].nunique()) if not temp_dup_rows.empty else 0,
-        delta="Grup SKU terdampak",
+        "Total produk katalog",
+        f"{len(df_master):,}".replace(",", "."),
+        delta="Semua kategori" if selected_kat == "Semua" else selected_kat,
         delta_color="off",
         delta_arrow="off",
         border=True,
@@ -74,55 +69,13 @@ with st.container(horizontal=True):
         border=True,
     )
 
-tab_dup, tab_hu, tab_pn, tab_sum = st.tabs(
+tab_hu, tab_pn, tab_sum = st.tabs(
     [
-        "Duplikat kode (-DUP*)",
         "Harga & ukuran",
         "Payroll & nota",
-        "Ringkasan wrangling",
+        "Ringkasan katalog",
     ]
 )
-
-with tab_dup:
-    with st.container(border=True):
-        st.subheader("Daftar konflik duplikat kode SKU")
-        col_f1, col_f2 = st.columns(2)
-        with col_f1:
-            only_unresolved = st.toggle("Hanya tampilkan yang belum selesai (-DUP*)", value=True)
-        with col_f2:
-            ctype_opts = sorted(df_dup["conflict_type"].dropna().unique().tolist()) if "conflict_type" in df_dup.columns else []
-            ctype_filter = st.multiselect(
-                "Tipe konflik",
-                options=ctype_opts,
-                placeholder="Semua tipe konflik",
-            )
-
-        view_dup = df_dup.copy()
-        if only_unresolved and "kode_source" in view_dup.columns:
-            view_dup = view_dup[view_dup["kode_source"] == "TEMP_DUPLICATE"]
-        if ctype_filter:
-            view_dup = view_dup[view_dup["conflict_type"].isin(ctype_filter)]
-
-        st.dataframe(
-            view_dup,
-            hide_index=True,
-            alt="Daftar kelompok duplikat kode SKU beserta tipe konflik dan rekomendasi",
-            column_config={
-                "conflict_type": st.column_config.TextColumn("Tipe konflik"),
-                "kode_asli": st.column_config.TextColumn("Kode asli"),
-                "kode_hasil": st.column_config.TextColumn("Kode sementara"),
-                "kode_source": st.column_config.TextColumn("Sumber kode"),
-                "kode_issue": st.column_config.TextColumn("Status"),
-                "kategori": st.column_config.TextColumn("Sheet"),
-                "sub_kategori": st.column_config.TextColumn("Kategori tabel"),
-                "nama_barang": st.column_config.TextColumn("Nama barang"),
-                "nama_barang_raw": None,
-                "harga_jual": st.column_config.NumberColumn("Harga jual", format="Rp%,d"),
-                "source_sheet": None,
-                "source_row": st.column_config.NumberColumn("Baris Excel", format="%d"),
-                "rekomendasi": st.column_config.TextColumn("Rekomendasi"),
-            },
-        )
 
 with tab_hu:
     with st.container(border=True):
@@ -193,30 +146,30 @@ with tab_pn:
 
 with tab_sum:
     with st.container(border=True):
-        st.subheader("Ringkasan kualitas katalog aktif")
-        uploaded = st.session_state.get("uploaded_datasets", {})
-        if "wrangling_summary" in uploaded:
-            st.dataframe(
-                uploaded["wrangling_summary"],
-                hide_index=True,
-                alt="Ringkasan WRANGLING_SUMMARY dari workbook yang diunggah",
-            )
+        st.subheader("Ringkasan katalog produk aktif")
+        if df_master.empty:
+            st.info("Data master produk belum dimuat.")
         else:
-            status_summary = (
-                df_master["status_kode"]
-                .value_counts()
-                .reset_index()
+            cat_summary = (
+                df_master.groupby("kategori", as_index=False)
+                .agg(
+                    jumlah_produk=("product_uid", "count"),
+                    kategori_tabel=("sub_kategori", "nunique"),
+                    median_harga=("harga_jual", "median"),
+                )
             )
-            status_summary.columns = ["Status kode", "Jumlah produk"]
-            status_summary["Persentase (%)"] = (
-                status_summary["Jumlah produk"] / max(1, len(df_master)) * 100
+            cat_summary["Persentase (%)"] = (
+                cat_summary["jumlah_produk"] / max(1, len(df_master)) * 100
             ).round(2)
             st.dataframe(
-                status_summary,
+                cat_summary,
                 hide_index=True,
-                alt="Ringkasan proporsi status kode pada katalog aktif",
+                alt="Ringkasan jumlah produk, kategori tabel, dan median harga per sheet",
                 column_config={
-                    "Jumlah produk": st.column_config.NumberColumn("Jumlah", format="%,d"),
+                    "kategori": st.column_config.TextColumn("Sheet"),
+                    "jumlah_produk": st.column_config.NumberColumn("Jumlah produk", format="%,d"),
+                    "kategori_tabel": st.column_config.NumberColumn("Kategori tabel", format="%d"),
+                    "median_harga": st.column_config.NumberColumn("Median harga", format="Rp%,d"),
                     "Persentase (%)": st.column_config.ProgressColumn(
                         "Proporsi", min_value=0, max_value=100, format="%.2f%%"
                     ),

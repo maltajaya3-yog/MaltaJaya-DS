@@ -159,7 +159,7 @@ Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe d
    - **Repository:** `maltajaya3-yog/MaltaJaya-DS`
    - **Branch:** `main`
    - **Main file path:** `streamlit_app.py`
-3. Biarkan **Secrets** kosong untuk konfigurasi saat ini, lalu klik **Deploy**.
+3. Untuk sinkronisasi otomatis dari Google Sheets (`PATUNG`, `SALIB`, `Sheet1`, `Sheet2`), isi **Secrets** dengan blok `[gsheets]` (`webapp_url` + `api_token` dari Google Apps Script), atau biarkan kosong bila hanya memakai unggahan sesi manual, lalu klik **Deploy**.
 
 ---
 

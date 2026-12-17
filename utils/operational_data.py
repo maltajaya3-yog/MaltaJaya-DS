@@ -25,18 +25,6 @@ DATASET_SPECS: dict[str, dict[str, Any]] = {
         "sheet": "MASTER_PRODUK_CLEAN",
         "required_cols": {"product_uid", "kode", "kode_source", "kategori", "sub_kategori", "nama_barang", "harga_jual"},
     },
-    "review_missing_kode": {
-        "label": "Review kode kosong / TMP",
-        "local": REVIEW_DIR / "review_missing_kode.csv",
-        "sheet": "REVIEW_MISSING_KODE",
-        "required_cols": {"product_uid", "kode_hasil", "kode_source", "kode_issue", "kategori", "sub_kategori", "nama_barang"},
-    },
-    "review_duplicate_kode": {
-        "label": "Review duplikat kode (-DUP*)",
-        "local": REVIEW_DIR / "review_duplicate_kode.csv",
-        "sheet": "REVIEW_DUPLICATE_KODE",
-        "required_cols": {"conflict_type", "kode_asli", "kode_hasil", "kode_source", "kategori", "nama_barang"},
-    },
     "review_harga_ukuran": {
         "label": "Review harga & ukuran",
         "local": REVIEW_DIR / "review_harga_dan_ukuran.csv",
@@ -89,11 +77,17 @@ DATASET_SPECS: dict[str, dict[str, Any]] = {
 
 
 def get_dataset(key: str) -> tuple[pd.DataFrame, str, bool]:
-    """Load real dataset using priority: uploaded session -> local disk -> empty placeholder."""
+    """Load real dataset using priority: uploaded session -> live Google Sheets -> local disk -> empty placeholder."""
     spec = DATASET_SPECS[key]
     uploaded = st.session_state.get("uploaded_datasets", {})
     if key in uploaded:
         return uploaded[key].copy(), "Unggahan sesi", False
+
+    from utils.gsheets_sync import get_live_gsheets_datasets
+
+    live_ds, _ = get_live_gsheets_datasets()
+    if key in live_ds:
+        return live_ds[key].copy(), "Google Sheets (live)", False
 
     local_path: Path = spec["local"]
     if local_path.exists():
@@ -125,8 +119,25 @@ def parse_uploaded_workbook(file_bytes: bytes) -> tuple[dict[str, pd.DataFrame],
             else:
                 loaded[key] = df
 
-    if "WRANGLING_SUMMARY" in sheet_names:
-        loaded["wrangling_summary"] = xl.parse("WRANGLING_SUMMARY")
+    raw_source_tabs = {"PATUNG", "SALIB", "Sheet1", "Sheet2"}
+    if raw_source_tabs.issubset(sheet_names):
+        import openpyxl
+        from utils.sheet_parser import parse_source_tabs
+
+        wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
+        try:
+            to_rows = lambda ws: [list(r) for r in ws.iter_rows(values_only=True)]
+            parsed_raw = parse_source_tabs(
+                to_rows(wb["PATUNG"]),
+                to_rows(wb["SALIB"]),
+                to_rows(wb["Sheet1"]),
+                to_rows(wb["Sheet2"]),
+            )
+            for k, df_raw in parsed_raw.items():
+                if k not in loaded:
+                    loaded[k] = df_raw
+        finally:
+            wb.close()
 
     return loaded, warnings
 

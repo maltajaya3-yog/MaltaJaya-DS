@@ -26,7 +26,6 @@ if df_pay_raw.empty and df_abs_raw.empty and df_nota_raw.empty:
 if privacy_on:
     st.badge(
         "Mode Privasi aktif — nama karyawan, pelanggan, & kota disamarkan",
-        icon=":material/visibility_off:",
         color="green",
     )
 

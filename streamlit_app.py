@@ -1,10 +1,15 @@
 """Maltajaya UMKM Analytics & Data Quality Streamlit Dashboard (Capstone A26-CS197)."""
 
+from pathlib import Path
+
 import streamlit as st
+
+from utils.gsheets_sync import is_gsheets_configured, trigger_gsheets_sync
+
+LOGO_PATH = Path(__file__).resolve().parent / "logo" / "Full color.png"
 
 st.set_page_config(
     page_title="Dasbor UMKM Maltajaya — A26-CS197",
-    page_icon=":material/analytics:",
     layout="wide",
     initial_sidebar_state="locked",
 )
@@ -12,6 +17,9 @@ st.set_page_config(
 # Detect ?compact=true (paired with Streamlit's built-in ?embed=true) for Vite/React iframes
 compact_param = str(st.query_params.get("compact", "false")).lower() in ("true", "1", "yes")
 st.session_state["embed_mode"] = compact_param
+
+if not compact_param and LOGO_PATH.exists():
+    st.logo(str(LOGO_PATH), size="large")
 
 if "filter_kategori" not in st.session_state:
     st.session_state["filter_kategori"] = "Semua"
@@ -25,7 +33,6 @@ pages = {
         st.Page(
             "app_pages/ringkasan_eksekutif.py",
             title="Ringkasan eksekutif",
-            icon=":material/dashboard:",
             default=True,
         ),
     ],
@@ -33,63 +40,55 @@ pages = {
         st.Page(
             "app_pages/analisis_piutang.py",
             title="Analisis piutang toko",
-            icon=":material/account_balance_wallet:",
         ),
         st.Page(
             "app_pages/analisis_penjualan_stok.py",
             title="Penjualan & mutasi stok",
-            icon=":material/trending_up:",
         ),
         st.Page(
             "app_pages/analisis_kas.py",
             title="Tren kas bulanan",
-            icon=":material/savings:",
         ),
     ],
     "Katalog & Kualitas": [
         st.Page(
             "app_pages/kategori_produk.py",
             title="Grafik kategori",
-            icon=":material/bar_chart:",
         ),
         st.Page(
             "app_pages/katalog_produk.py",
             title="Eksplorasi katalog",
-            icon=":material/inventory_2:",
         ),
         st.Page(
             "app_pages/kualitas_data.py",
             title="Audit kualitas data",
-            icon=":material/fact_check:",
         ),
     ],
     "Operasional & Sumber": [
         st.Page(
             "app_pages/payroll_absensi.py",
             title="Payroll, absensi & nota",
-            icon=":material/payments:",
         ),
         st.Page(
             "app_pages/sumber_data_kamus.py",
             title="Sumber data & kamus",
-            icon=":material/upload_file:",
         ),
     ],
 }
 
-# Saat disematkan di aplikasi web, menu halaman diganti tab di aplikasi, jadi sidebar disembunyikan.
-page = st.navigation(
-    pages,
-    position="hidden" if compact_param else "sidebar",
-    expanded=True,
-)
+# Menu dirender manual dengan st.page_link agar judul grup benar-benar statis tanpa collapse/dropdown.
+page = st.navigation(pages, position="hidden")
 
 if compact_param:
     st.html("<style>[data-testid='stSidebar'],[data-testid='stSidebarCollapsedControl']{display:none}</style>")
 
 with st.sidebar:
-    st.markdown("**UMKM Maltajaya**")
-    st.caption("Analitik Kerajinan")
+    if not compact_param:
+        for section, section_pages in pages.items():
+            st.caption(section)
+            for item in section_pages:
+                st.page_link(item, label=item.title, width="stretch")
+        st.divider()
     st.subheader("Kontrol global")
     st.segmented_control(
         "Kategori sheet",
@@ -102,11 +101,16 @@ with st.sidebar:
         help="Menyamarkan nama karyawan, toko, pelanggan, dan kota untuk kebutuhan demo atau publik.",
     )
     if not compact_param:
+        if is_gsheets_configured():
+            if st.button("Sinkronkan Google Sheets", width="stretch"):
+                trigger_gsheets_sync()
+                st.rerun()
+            st.caption("Sync otomatis Google Sheets (60 dtk)")
         st.caption("Capstone A26-CS197 — UMKM Maltajaya")
 
 if compact_param:
     st.subheader(page.title)
 else:
-    st.title(page.title, icon=page.icon)
+    st.title(page.title)
 
 page.run()
