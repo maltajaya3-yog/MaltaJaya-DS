@@ -255,5 +255,35 @@ class TestStreamlitDashboard(unittest.TestCase):
         self.assertEqual(len(datasets["piutang"]), 1)
 
 
+class TestDatabaseSource(unittest.TestCase):
+    def test_piutang_status_and_cash_balance_derivation(self) -> None:
+        from utils.db_source import _finish
+
+        piu = _finish("piutang", pd.DataFrame({
+            "toko_id": ["A", "B", "C"], "nama_toko": ["A", "B", "C"], "kota": ["X"] * 3,
+            "total_tagihan": [100, 200, 300], "total_bayar": [100, 50, 0], "sisa_piutang": [0, 150, 300],
+            "jatuh_tempo": [None, None, None], "hari_lewat_tempo": [12, 0, 40],
+            "skor_risiko_ai": [None, 0.2, 0.9], "kategori_risiko": [None, "Rendah", "Tinggi"],
+        }))
+        self.assertEqual(piu["status_piutang"].tolist(), ["Lunas", "Tempo Berjalan", "Menunggak"])
+        self.assertEqual(piu.loc[0, "hari_lewat_tempo"], 0)
+
+        kas = _finish("kas_bulanan", pd.DataFrame({
+            "bulan": ["2026-10", "2026-11"], "pemasukan": [100, 50], "pengeluaran": [40, 80], "arus_kas_bersih": [60, -30],
+        }))
+        self.assertEqual(kas["saldo_akhir"].tolist(), [60, 30])
+
+    def test_no_database_configured_returns_none(self) -> None:
+        import os
+        from utils import db_source
+
+        old = os.environ.pop("DS_DATABASE_URL", None)
+        try:
+            self.assertIsNone(db_source.load_from_database("piutang"))
+        finally:
+            if old is not None:
+                os.environ["DS_DATABASE_URL"] = old
+
+
 if __name__ == "__main__":
     unittest.main()

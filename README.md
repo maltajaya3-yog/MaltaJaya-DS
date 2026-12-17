@@ -163,6 +163,34 @@ Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe d
 
 ---
 
+### Sumber Data dari Database Aplikasi (Piutang, Mutasi Stok, Kas)
+Halaman **Analisis piutang toko**, **Penjualan & mutasi stok**, **Tren kas bulanan**, dan bagian terkait di **Ringkasan eksekutif** membaca data langsung dari database PostgreSQL (Neon) milik aplikasi web, sehingga dasbor online selalu menampilkan transaksi terbaru tanpa menyimpan file data di repositori publik. Urutan sumber: unggahan sesi → database aplikasi → file lokal `data/processed/`.
+
+- Koneksi memakai akun database **hanya-baca**; setiap query juga dijalankan dalam transaksi *read-only*.
+- Nama toko tidak pernah dibaca dari database. Dasbor publik hanya menampilkan **kode pelanggan** dan kota.
+- Data di-cache 5 menit; transaksi baru di aplikasi muncul paling lambat 5 menit kemudian.
+
+**1. Buat akun hanya-baca di Neon** (Neon Console → SQL Editor, pilih database aplikasi). Ganti `PASSWORD_KUAT`:
+```sql
+CREATE ROLE dashboard_reader WITH LOGIN PASSWORD 'PASSWORD_KUAT';
+GRANT CONNECT ON DATABASE neondb TO dashboard_reader;
+GRANT USAGE ON SCHEMA public TO dashboard_reader;
+GRANT SELECT ON customers, products, sales_invoices, invoice_items, receivable_entries,
+               stock_movements, cash_transactions, ai_risk_predictions,
+               v_customer_receivable_balances, v_monthly_cash_summary TO dashboard_reader;
+ALTER ROLE dashboard_reader SET default_transaction_read_only = on;
+```
+Akun ini sengaja tidak diberi akses ke tabel `users`, `employees`, payroll, maupun absensi.
+
+**2. Isi Secrets di Streamlit Community Cloud** (App → Settings → Secrets), memakai connection string Neon dengan user `dashboard_reader`:
+```toml
+[database]
+url = "postgresql://dashboard_reader:PASSWORD_KUAT@HOST-NEON/neondb?sslmode=require"
+```
+Untuk menjalankan di lokal, isi variabel lingkungan `DS_DATABASE_URL` atau file `.streamlit/secrets.toml` (sudah diabaikan `.gitignore`).
+
+---
+
 ## Aturan Privasi & Tim Capstone A26-CS197
 
 - **Aturan Git:** Jangan pernah memaksa commit (`git add -f`) untuk file `.xlsx`, `data/processed/`, `data/review/`, `.env`, maupun `.streamlit/secrets.toml`.
