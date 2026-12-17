@@ -181,6 +181,79 @@ class TestStreamlitDashboard(unittest.TestCase):
         self.assertIn("master_produk", loaded)
         self.assertIn("payroll", loaded)
 
+    def test_source_tab_parser_and_tmp_dup_exclusion(self) -> None:
+        from utils.data import _enrich_master_produk
+        from utils.sheet_parser import parse_source_tabs
+
+        patung_rows = [
+            ["PATUNG MARIA TANGAN TERBUKA"],
+            ["No", "Kode", "Nama Barang", "Harga"],
+            [1, "MTT001W20", "PT MARIA 20CM WARNA", 75000],
+            [2, "TMP-PTG-001", "PT MARIA TANPA KODE", 50000],
+            [3, "MTT001W20-DUP1", "PT MARIA DUPLIKAT", 75000],
+        ]
+        salib_rows = [
+            ["SALIB DINDING KAYU"],
+            ["No", "Kode", "Nama Barang", "Harga"],
+            [1, "DK001H15", "SALIB KAYU 15CM HITAM", "25,500"],
+        ]
+        sheet1_rows = [
+            ["10 OKT SD 23 OKT 26"],
+            ["NO", "NAMA", 10],
+            [None, None, "M", "L", "T", "P"],
+            [1, "DONI", 1, 0, 0, 0],
+        ]
+        sheet2_rows = [
+            [None, None, "STUDIO MALTA"],
+            [None, None, "JL. GANJURAN"],
+            [],
+            [],
+            ["Nama :", "SUSTER LEONA", None, "Ganjuran,", 44981],
+            [None, "JAKARTA"],
+            [],
+            ["Banyak", "KODE", "NAMA BARANG", "HARGA", "JUMLAH (Rp)"],
+            ["nya"],
+            [1, "DK001H15", "SALIB KAYU 15CM HITAM", 25500, 25500],
+        ]
+        parsed = parse_source_tabs(patung_rows, salib_rows, sheet1_rows, sheet2_rows)
+        master = _enrich_master_produk(parsed["master_produk"])
+        self.assertEqual(set(master["kode"]), {"MTT001W20", "DK001H15"})
+        self.assertEqual(int(master.loc[master["kode"] == "DK001H15", "harga_jual"].iloc[0]), 25500)
+        self.assertEqual(len(parsed["absensi"]), 1)
+        self.assertEqual(len(parsed["nota"]), 1)
+
+    def test_apps_script_payload_parser_and_token_guard(self) -> None:
+        from utils.gsheets_sync import parse_apps_script_payload
+
+        with self.assertRaises(PermissionError):
+            parse_apps_script_payload({"ok": False, "error": "Unauthorized"})
+
+        payload = {
+            "ok": True,
+            "tabs": {
+                "PATUNG": [
+                    ["PATUNG MARIA"],
+                    ["No", "Kode", "Nama Barang", "Harga"],
+                    [1, "PM001W20", "PT MARIA 20CM WARNA", 75000],
+                ],
+                "SALIB": [
+                    ["SALIB KAYU"],
+                    ["No", "Kode", "Nama Barang", "Harga"],
+                    [1, "SK001H15", "SALIB KAYU 15CM HITAM", 25500],
+                ],
+                "Sheet1": [],
+                "Sheet2": [],
+                "PIUTANG_CLEAN": [
+                    ["nama_toko", "total_tagihan", "sisa_piutang", "hari_lewat_tempo", "status_piutang"],
+                    ["Toko B", 500000, 200000, 5, "Lancar"],
+                ],
+            },
+        }
+        datasets = parse_apps_script_payload(payload)
+        self.assertEqual(len(datasets["master_produk"]), 2)
+        self.assertIn("piutang", datasets)
+        self.assertEqual(len(datasets["piutang"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

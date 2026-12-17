@@ -311,9 +311,7 @@ with st.container(border=True):
 
     df_cat = df_master if selected_kat == "Semua" else df_master[df_master["kategori"] == selected_kat]
     total_sku = len(df_cat)
-    valid_sku = int((~df_cat["is_tmp"] & ~df_cat["is_dup"]).sum()) if total_sku else 0
-    pct_sku = (valid_sku / total_sku * 100) if total_sku else 0.0
-    total_tmp = int(df_cat["is_tmp"].sum()) if total_sku else 0
+    sub_kat_count = int(df_cat["sub_kategori"].nunique()) if total_sku else 0
     total_kotor = float(df_pay["jumlah_kotor"].sum()) if not df_pay.empty and "jumlah_kotor" in df_pay.columns else 0.0
 
     with st.container(horizontal=True):
@@ -326,9 +324,9 @@ with st.container(border=True):
             border=True,
         )
         st.metric(
-            "Kelengkapan kode SKU",
-            f"{pct_sku:.1f}%",
-            delta=f"{total_tmp} TMP-* tersisa",
+            "Kategori produk",
+            f"{sub_kat_count:,}".replace(",", "."),
+            delta="Judul tabel aktif",
             delta_color="off",
             delta_arrow="off",
             border=True,

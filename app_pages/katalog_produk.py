@@ -7,7 +7,7 @@ from utils.data import get_master_produk, render_source_banner
 
 if not st.session_state.get("embed_mode", False):
     st.caption(
-        "Telusuri seluruh produk berdasarkan kategori tabel, status kode, ukuran, dan harga jual."
+        "Telusuri seluruh produk berdasarkan kategori tabel, ukuran, dan harga jual."
     )
 
 df_all, source_label, is_missing = get_master_produk()
@@ -18,7 +18,7 @@ if df_all.empty:
 selected_kat = st.session_state.get("filter_kategori", "Semua")
 df = df_all if selected_kat == "Semua" else df_all[df_all["kategori"] == selected_kat]
 
-f1, f2, f3 = st.columns([2, 2, 2])
+f1, f2 = st.columns(2)
 with f1:
     sub_selected = st.multiselect(
         "Kategori tabel",
@@ -26,16 +26,6 @@ with f1:
         placeholder="Semua kategori tabel",
     )
 with f2:
-    status_selected = st.pills(
-        "Status kode",
-        options=[
-            "Terverifikasi",
-            "Kode sementara (TMP)",
-            "Duplikat (-DUP)",
-        ],
-        selection_mode="multi",
-    )
-with f3:
     query = st.text_input(
         "Cari kode atau nama barang",
         type="search",
@@ -45,8 +35,6 @@ with f3:
 filtered = df.copy()
 if sub_selected:
     filtered = filtered[filtered["sub_kategori"].isin(sub_selected)]
-if status_selected:
-    filtered = filtered[filtered["status_kode"].isin(status_selected)]
 if query.strip():
     q = query.strip().upper()
     filtered = filtered[
@@ -74,25 +62,21 @@ with st.container(border=True):
                 x=alt.X("ukuran_cm:Q", title="Ukuran (cm)"),
                 y=alt.Y("harga_jual:Q", title="Harga jual (Rp)", scale=y_scale),
                 color=alt.Color(
-                    "status_kode:N",
-                    title="Status kode",
+                    "kategori:N",
+                    title="Sheet",
                     scale=alt.Scale(
-                        domain=[
-                            "Terverifikasi",
-                            "Kode sementara (TMP)",
-                            "Duplikat (-DUP)",
-                        ],
-                        range=["#456a41", "#c0703a", "#cfa649"],
+                        domain=["PATUNG", "SALIB"],
+                        range=["#456a41", "#cfa649"],
                     ),
                     legend=alt.Legend(orient="top"),
                 ),
                 tooltip=[
                     alt.Tooltip("kode:N", title="Kode"),
                     alt.Tooltip("nama_barang:N", title="Nama barang"),
+                    alt.Tooltip("kategori:N", title="Sheet"),
                     alt.Tooltip("sub_kategori:N", title="Kategori tabel"),
                     alt.Tooltip("ukuran_cm:Q", title="Ukuran (cm)"),
                     alt.Tooltip("harga_jual:Q", title="Harga jual", format=",.0f"),
-                    alt.Tooltip("status_kode:N", title="Status"),
                 ],
             )
             .properties(height=360)
@@ -107,7 +91,6 @@ with st.container(border=True):
     cols = [
         "product_uid",
         "kode",
-        "status_kode",
         "kategori",
         "sub_kategori",
         "nama_barang",
@@ -121,7 +104,6 @@ with st.container(border=True):
         column_config={
             "product_uid": st.column_config.TextColumn("UID", width="small"),
             "kode": st.column_config.TextColumn("Kode SKU"),
-            "status_kode": st.column_config.TextColumn("Status"),
             "kategori": st.column_config.TextColumn("Sheet", width="small"),
             "sub_kategori": st.column_config.TextColumn("Kategori tabel"),
             "nama_barang": st.column_config.TextColumn("Nama barang", width="large"),
