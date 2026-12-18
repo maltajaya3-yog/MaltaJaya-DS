@@ -41,7 +41,14 @@ def api_base_url() -> str:
 
 
 def anonymous_allowed() -> bool:
-    return os.environ.get("DS_ALLOW_ANONYMOUS", "").lower() in ("1", "true", "yes")
+    if os.environ.get("DS_ALLOW_ANONYMOUS", "").lower() in ("1", "true", "yes"):
+        return True
+    try:
+        # Hanya untuk pengembangan lokal di .streamlit/secrets.toml; JANGAN dipasang di Streamlit Cloud.
+        val = st.secrets.get("backend", {}).get("allow_anonymous", False)
+    except Exception:
+        return False
+    return str(val).lower() in ("1", "true", "yes") if isinstance(val, str) else bool(val)
 
 
 def _get(path: str, token: str) -> dict:

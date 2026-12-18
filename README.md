@@ -46,25 +46,34 @@ UMKM kerajinan patung dan salib **Maltajaya** (Bantul) sebelumnya mencatat katal
 ```text
 MaltaJaya-DS/
 ├── .streamlit/
-│   └── config.toml                 # Tema & konfigurasi tampilan Streamlit
+│   └── config.toml                 # Tema Artisanal Craft & konfigurasi cache runner
 ├── app_pages/                      # Halaman dasbor multipage (st.navigation)
 │   ├── ringkasan_eksekutif.py
+│   ├── analisis_piutang.py
+│   ├── analisis_penjualan_stok.py
+│   ├── analisis_kas.py
 │   ├── kategori_produk.py
 │   ├── katalog_produk.py
 │   ├── kualitas_data.py
 │   ├── payroll_absensi.py
 │   └── sumber_data_kamus.py
-├── utils/                          # Adapter sumber data 3-tier & helper masking privasi
+├── logo/                           # Aset logo resmi UMKM Maltajaya
+├── notebooks/
+│   └── 01_data_wrangling.ipynb     # Dokumentasi gathering, assessing, cleaning, & validasi
+├── utils/                          # Konektor Backend API, Google Sheets, parser, & privasi
+│   ├── app_access.py
 │   ├── data.py
+│   ├── gsheets_sync.py
 │   ├── operational_data.py
-│   └── privacy.py
+│   ├── privacy.py
+│   └── sheet_parser.py
 ├── scripts/                        # Pipeline data wrangling lokal (untuk file Excel mentah)
 │   ├── wrangle_kenan.py
 │   └── kode_resolver.py
 ├── docs/
-│   └── data_dictionary.md          # Kamus data hasil wrangling
+│   └── data_dictionary.md          # Kamus data katalog, operasional, & transaksi sistem
 ├── tests/
-│   └── test_streamlit_app.py       # Pengujian otomatis AppTest (6 skenario)
+│   └── test_streamlit_app.py       # Pengujian otomatis AppTest (15 skenario)
 ├── streamlit_app.py                # Entry point aplikasi Streamlit
 └── requirements.txt
 ```

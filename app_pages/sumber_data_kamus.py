@@ -141,7 +141,7 @@ with tab_status:
                 if has_token:
                     st.caption("Sesi saat ini memakai token Owner & Manajer dari aplikasi web.")
                 elif anonymous_allowed():
-                    st.caption("Mode akses anonim lokal (`DS_ALLOW_ANONYMOUS=1`) aktif; tanpa `?token=`.")
+                    st.caption("Mode akses anonim lokal aktif (tanpa `?token=`).")
             else:
                 st.info(
                     "Endpoint backend belum diisi pada `[backend] api_url` di `.streamlit/secrets.toml` "
