@@ -42,3 +42,6 @@ primaryColor = "#456a41"
 textColor = "#0f2227"
 dataframeHeaderBackgroundColor = "#EDEAE3"
 dataframeBorderColor = "#E5E2DC"
+
+[runner]
+cacheBackgroundRefreshTTLMultiplier = 6.0

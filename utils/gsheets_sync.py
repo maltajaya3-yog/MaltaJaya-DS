@@ -110,13 +110,13 @@ def parse_apps_script_payload(payload: dict[str, Any]) -> dict[str, pd.DataFrame
     return datasets
 
 
-@st.cache_data(ttl=60, max_entries=4, show_spinner=False)
+@st.cache_data(ttl="5m", max_entries=4, show_spinner=False, refresh_mode="background")
 def _fetch_via_apps_script_cached(
     webapp_url: str,
     api_token: str,
     sync_nonce: int,
 ) -> dict[str, pd.DataFrame]:
-    """Fetch 4 source tabs from the token-protected Google Apps Script endpoint (60s TTL)."""
+    """Fetch 4 source tabs from the token-protected Google Apps Script endpoint (5m background-refresh TTL)."""
     _ = sync_nonce
     req = urllib.request.Request(
         webapp_url,
@@ -130,7 +130,7 @@ def _fetch_via_apps_script_cached(
     return parse_apps_script_payload(payload)
 
 
-@st.cache_data(ttl=60, max_entries=4, show_spinner=False)
+@st.cache_data(ttl="5m", max_entries=4, show_spinner=False, refresh_mode="background")
 def _fetch_via_service_account_cached(
     spreadsheet_id: str,
     sa_json: str,

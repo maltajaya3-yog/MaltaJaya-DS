@@ -77,6 +77,7 @@ def read_csv_file(path: Path) -> pd.DataFrame:
     return _read_csv_cached(str(path), path.stat().st_mtime).copy()
 
 
+@st.cache_data(ttl="10m", max_entries=8, show_spinner=False)
 def _enrich_master_produk(df: pd.DataFrame) -> pd.DataFrame:
     """Normalize display columns and keep only verified catalog rows without TMP or DUP."""
     out = df.copy()
@@ -114,6 +115,7 @@ def get_master_produk() -> tuple[pd.DataFrame, str, bool]:
     return _enrich_master_produk(pd.DataFrame(columns=MASTER_REQUIRED_COLS)), "Belum dimuat", True
 
 
+@st.cache_data(ttl="10m", max_entries=8, show_spinner=False)
 def summarize_by_subkategori(df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate clean product count, price, and size by table title."""
     if df.empty:

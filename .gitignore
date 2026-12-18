@@ -16,6 +16,11 @@ venv/
 ~$*.xlsx
 ~$*.docx
 
+# Local FE / BE / AI workspace folders (stored in separate repos, do not push to DS repo)
+app_fe/
+app_be/
+app_ai/
+
 # Raw & Real UMKM Operational Data (Privacy policy - Capstone A26-CS197)
 # Jangan commit data riil UMKM (nama karyawan, gaji, rekening bank, data pelanggan) ke repo publik!
 *.xlsx

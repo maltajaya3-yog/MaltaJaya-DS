@@ -9,6 +9,7 @@ from utils.operational_data import get_dataset
 from utils.privacy import mask_dataframe
 
 
+@st.fragment
 def _render_piutang_tab(df_piutang: pd.DataFrame, src: str, is_missing: bool, privacy_on: bool) -> None:
     render_source_banner(src, is_missing, context="Piutang per toko")
     if df_piutang.empty:
@@ -300,9 +301,6 @@ selected_kat = st.session_state.get("filter_kategori", "Semua")
 
 df_master, src_master, miss_master = get_master_produk()
 df_pay, src_pay, miss_pay = get_dataset("payroll")
-df_piutang, src_piu, miss_piu = get_dataset("piutang")
-df_mutasi, src_mut, miss_mut = get_dataset("mutasi_stok")
-df_kas, src_kas, miss_kas = get_dataset("kas_bulanan")
 
 # Section 1: Katalog & Payroll Readiness
 with st.container(border=True):
@@ -352,14 +350,21 @@ with st.container(border=True):
 st.subheader("Indikator bisnis utama (Piutang, mutasi stok, & kas)")
 
 tab_piutang, tab_mutasi, tab_kas = st.tabs(
-    ["Piutang toko berisiko", "Mutasi stok & penjualan", "Tren kas bulanan"]
+    ["Piutang toko berisiko", "Mutasi stok & penjualan", "Tren kas bulanan"],
+    on_change="rerun",
 )
 
 with tab_piutang:
-    _render_piutang_tab(df_piutang, src_piu, miss_piu, privacy_on)
+    if tab_piutang.open:
+        df_piutang, src_piu, miss_piu = get_dataset("piutang")
+        _render_piutang_tab(df_piutang, src_piu, miss_piu, privacy_on)
 
 with tab_mutasi:
-    _render_mutasi_tab(df_mutasi, src_mut, miss_mut, selected_kat)
+    if tab_mutasi.open:
+        df_mutasi, src_mut, miss_mut = get_dataset("mutasi_stok")
+        _render_mutasi_tab(df_mutasi, src_mut, miss_mut, selected_kat)
 
 with tab_kas:
-    _render_kas_tab(df_kas, src_kas, miss_kas)
+    if tab_kas.open:
+        df_kas, src_kas, miss_kas = get_dataset("kas_bulanan")
+        _render_kas_tab(df_kas, src_kas, miss_kas)

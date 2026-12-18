@@ -70,64 +70,66 @@ if summary.empty:
     st.warning("Tidak ada data produk untuk filter yang dipilih.")
     st.stop()
 
-with st.container(border=True):
-    header_left, header_right = st.columns([3, 2], vertical_alignment="center")
-    with header_left:
-        st.subheader("Jumlah produk per kategori tabel")
-        st.caption(
-            "Menunjukkan distribusi jumlah produk pada setiap judul tabel di sheet PATUNG dan SALIB."
+@st.fragment
+def _render_count_chart(summary_in) -> None:
+    with st.container(border=True):
+        header_left, header_right = st.columns([3, 2], vertical_alignment="center")
+        with header_left:
+            st.subheader("Jumlah produk per kategori tabel")
+            st.caption(
+                "Menunjukkan distribusi jumlah produk pada setiap judul tabel di sheet PATUNG dan SALIB."
+            )
+        with header_right:
+            sort_mode = st.segmented_control(
+                "Urutkan grafik",
+                options=["Total produk", "Median harga"],
+                default="Total produk",
+                label_visibility="collapsed",
+            )
+
+        sort_col = "median_harga" if sort_mode == "Median harga" else "total_produk"
+        ordered_summary = summary_in.sort_values(sort_col, ascending=False)
+        order_labels = ordered_summary["sub_kategori_label"].tolist()
+
+        color_scale = alt.Scale(
+            domain=["PATUNG", "SALIB"],
+            range=["#456a41", "#cfa649"],
         )
-    with header_right:
-        sort_mode = st.segmented_control(
-            "Urutkan grafik",
-            options=["Total produk", "Median harga"],
-            default="Total produk",
-            label_visibility="collapsed",
+
+        chart_counts = (
+            alt.Chart(ordered_summary)
+            .mark_bar(cornerRadiusEnd=3)
+            .encode(
+                y=alt.Y(
+                    "sub_kategori_label:N",
+                    sort=order_labels,
+                    title=None,
+                    axis=alt.Axis(labelLimit=260),
+                ),
+                x=alt.X("total_produk:Q", title="Jumlah produk"),
+                color=alt.Color(
+                    "kategori:N",
+                    title="Sheet",
+                    scale=color_scale,
+                    legend=alt.Legend(orient="top"),
+                ),
+                tooltip=[
+                    alt.Tooltip("kategori:N", title="Sheet"),
+                    alt.Tooltip("sub_kategori:N", title="Judul tabel"),
+                    alt.Tooltip("total_produk:Q", title="Jumlah produk", format=","),
+                    alt.Tooltip("median_harga:Q", title="Median harga", format=",.0f"),
+                ],
+            )
+            .properties(height=max(320, len(order_labels) * 26))
+        )
+        st.altair_chart(
+            chart_counts,
+            alt="Grafik batang horizontal jumlah produk per judul tabel PATUNG dan SALIB",
         )
 
-    sort_col = "median_harga" if sort_mode == "Median harga" else "total_produk"
-    ordered_summary = summary.sort_values(sort_col, ascending=False)
-    order_labels = ordered_summary["sub_kategori_label"].tolist()
 
-    color_scale = alt.Scale(
-        domain=["PATUNG", "SALIB"],
-        range=["#456a41", "#cfa649"],
-    )
-
-    chart_counts = (
-        alt.Chart(ordered_summary)
-        .mark_bar(cornerRadiusEnd=3)
-        .encode(
-            y=alt.Y(
-                "sub_kategori_label:N",
-                sort=order_labels,
-                title=None,
-                axis=alt.Axis(labelLimit=260),
-            ),
-            x=alt.X("total_produk:Q", title="Jumlah produk"),
-            color=alt.Color(
-                "kategori:N",
-                title="Sheet",
-                scale=color_scale,
-                legend=alt.Legend(orient="top"),
-            ),
-            tooltip=[
-                alt.Tooltip("kategori:N", title="Sheet"),
-                alt.Tooltip("sub_kategori:N", title="Judul tabel"),
-                alt.Tooltip("total_produk:Q", title="Jumlah produk", format=","),
-                alt.Tooltip("median_harga:Q", title="Median harga", format=",.0f"),
-            ],
-        )
-        .properties(height=max(320, len(order_labels) * 26))
-    )
-    st.altair_chart(
-        chart_counts,
-        alt="Grafik batang horizontal jumlah produk per judul tabel PATUNG dan SALIB",
-    )
-
-col_left, col_right = st.columns(2)
-
-with col_left:
+@st.fragment
+def _render_metric_comparison(summary_in) -> None:
     with st.container(border=True):
         st.subheader("Perbandingan metrik per kategori")
         metric_choice = st.segmented_control(
@@ -138,7 +140,7 @@ with col_left:
         )
 
         if metric_choice == "Median harga":
-            price_sorted = summary.sort_values("median_harga", ascending=False)
+            price_sorted = summary_in.sort_values("median_harga", ascending=False)
             chart_price = (
                 alt.Chart(price_sorted)
                 .mark_bar(cornerRadiusEnd=3)
@@ -173,7 +175,7 @@ with col_left:
                 alt="Median harga jual produk per judul tabel dalam Rupiah",
             )
         else:
-            size_df = summary.dropna(subset=["min_cm", "max_cm"]).sort_values(
+            size_df = summary_in.dropna(subset=["min_cm", "max_cm"]).sort_values(
                 "max_cm", ascending=False
             )
             range_rule = (
@@ -218,7 +220,9 @@ with col_left:
                 alt="Rentang ukuran minimum hingga maksimum dalam sentimeter per judul tabel",
             )
 
-with col_right:
+
+@st.fragment
+def _render_price_boxplot(df_in, order_labels: list[str]) -> None:
     with st.container(border=True):
         top_r1, top_r2 = st.columns([3, 1], vertical_alignment="center")
         with top_r1:
@@ -226,7 +230,7 @@ with col_right:
         with top_r2:
             use_log_box = st.toggle("Skala log", value=True, key="box_log_scale")
 
-        price_points = df.dropna(subset=["harga_jual"]).copy()
+        price_points = df_in[["sub_kategori_label", "kategori", "harga_jual"]].dropna(subset=["harga_jual"])
         price_points = price_points[price_points["harga_jual"] > 0]
         box_chart = (
             alt.Chart(price_points)
@@ -259,6 +263,15 @@ with col_right:
             box_chart,
             alt="Boxplot sebaran harga jual produk per judul tabel",
         )
+
+
+_render_count_chart(summary)
+
+col_left, col_right = st.columns(2)
+with col_left:
+    _render_metric_comparison(summary)
+with col_right:
+    _render_price_boxplot(df, summary["sub_kategori_label"].tolist())
 
 with st.container(border=True):
     tbl_l, tbl_r = st.columns([3, 1], vertical_alignment="center")

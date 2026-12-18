@@ -18,96 +18,103 @@ if df_all.empty:
 selected_kat = st.session_state.get("filter_kategori", "Semua")
 df = df_all if selected_kat == "Semua" else df_all[df_all["kategori"] == selected_kat]
 
-f1, f2 = st.columns(2)
-with f1:
-    sub_selected = st.multiselect(
-        "Kategori tabel",
-        options=sorted(df["sub_kategori"].unique().tolist()),
-        placeholder="Semua kategori tabel",
-    )
-with f2:
-    query = st.text_input(
-        "Cari kode atau nama barang",
-        type="search",
-        placeholder="Contoh: MTT, FATIMA, JATI 30CM...",
-    )
 
-filtered = df.copy()
-if sub_selected:
-    filtered = filtered[filtered["sub_kategori"].isin(sub_selected)]
-if query.strip():
-    q = query.strip().upper()
-    filtered = filtered[
-        filtered["kode"].astype(str).str.upper().str.contains(q, regex=False)
-        | filtered["nama_barang"].astype(str).str.upper().str.contains(q, regex=False)
-    ]
+@st.fragment
+def _render_catalog_explorer(df_in) -> None:
+    f1, f2 = st.columns(2)
+    with f1:
+        sub_selected = st.multiselect(
+            "Kategori tabel",
+            options=sorted(df_in["sub_kategori"].unique().tolist()),
+            placeholder="Semua kategori tabel",
+        )
+    with f2:
+        query = st.text_input(
+            "Cari kode atau nama barang",
+            type="search",
+            placeholder="Contoh: MTT, FATIMA, JATI 30CM...",
+        )
 
-with st.container(border=True):
-    chart_top_l, chart_top_r = st.columns([3, 1], vertical_alignment="center")
-    with chart_top_l:
-        st.subheader("Hubungan ukuran (cm) dan harga jual")
-    with chart_top_r:
-        use_log = st.toggle("Skala harga logaritmik", value=True)
+    filtered = df_in
+    if sub_selected:
+        filtered = filtered[filtered["sub_kategori"].isin(sub_selected)]
+    if query.strip():
+        q = query.strip().upper()
+        filtered = filtered[
+            filtered["kode"].astype(str).str.upper().str.contains(q, regex=False)
+            | filtered["nama_barang"].astype(str).str.upper().str.contains(q, regex=False)
+        ]
 
-    scatter_df = filtered.dropna(subset=["ukuran_cm", "harga_jual"])
-    scatter_df = scatter_df[scatter_df["harga_jual"] > 0]
-    if scatter_df.empty:
-        st.info("Tidak ada produk dengan ukuran dan harga valid untuk ditampilkan.")
-    else:
-        y_scale = alt.Scale(type="log") if use_log else alt.Scale(type="linear")
-        scatter = (
-            alt.Chart(scatter_df)
-            .mark_circle(size=55, opacity=0.7)
-            .encode(
-                x=alt.X("ukuran_cm:Q", title="Ukuran (cm)"),
-                y=alt.Y("harga_jual:Q", title="Harga jual (Rp)", scale=y_scale),
-                color=alt.Color(
-                    "kategori:N",
-                    title="Sheet",
-                    scale=alt.Scale(
-                        domain=["PATUNG", "SALIB"],
-                        range=["#456a41", "#cfa649"],
+    with st.container(border=True):
+        chart_top_l, chart_top_r = st.columns([3, 1], vertical_alignment="center")
+        with chart_top_l:
+            st.subheader("Hubungan ukuran (cm) dan harga jual")
+        with chart_top_r:
+            use_log = st.toggle("Skala harga logaritmik", value=True)
+
+        scatter_cols = ["kode", "nama_barang", "kategori", "sub_kategori", "ukuran_cm", "harga_jual"]
+        scatter_df = filtered[scatter_cols].dropna(subset=["ukuran_cm", "harga_jual"])
+        scatter_df = scatter_df[scatter_df["harga_jual"] > 0]
+        if scatter_df.empty:
+            st.info("Tidak ada produk dengan ukuran dan harga valid untuk ditampilkan.")
+        else:
+            y_scale = alt.Scale(type="log") if use_log else alt.Scale(type="linear")
+            scatter = (
+                alt.Chart(scatter_df)
+                .mark_circle(size=55, opacity=0.7)
+                .encode(
+                    x=alt.X("ukuran_cm:Q", title="Ukuran (cm)"),
+                    y=alt.Y("harga_jual:Q", title="Harga jual (Rp)", scale=y_scale),
+                    color=alt.Color(
+                        "kategori:N",
+                        title="Sheet",
+                        scale=alt.Scale(
+                            domain=["PATUNG", "SALIB"],
+                            range=["#456a41", "#cfa649"],
+                        ),
+                        legend=alt.Legend(orient="top"),
                     ),
-                    legend=alt.Legend(orient="top"),
-                ),
-                tooltip=[
-                    alt.Tooltip("kode:N", title="Kode"),
-                    alt.Tooltip("nama_barang:N", title="Nama barang"),
-                    alt.Tooltip("kategori:N", title="Sheet"),
-                    alt.Tooltip("sub_kategori:N", title="Kategori tabel"),
-                    alt.Tooltip("ukuran_cm:Q", title="Ukuran (cm)"),
-                    alt.Tooltip("harga_jual:Q", title="Harga jual", format=",.0f"),
-                ],
+                    tooltip=[
+                        alt.Tooltip("kode:N", title="Kode"),
+                        alt.Tooltip("nama_barang:N", title="Nama barang"),
+                        alt.Tooltip("kategori:N", title="Sheet"),
+                        alt.Tooltip("sub_kategori:N", title="Kategori tabel"),
+                        alt.Tooltip("ukuran_cm:Q", title="Ukuran (cm)"),
+                        alt.Tooltip("harga_jual:Q", title="Harga jual", format=",.0f"),
+                    ],
+                )
+                .properties(height=360)
             )
-            .properties(height=360)
-        )
-        st.altair_chart(
-            scatter,
-            alt="Scatter plot ukuran dalam cm dibanding harga jual produk",
+            st.altair_chart(
+                scatter,
+                alt="Scatter plot ukuran dalam cm dibanding harga jual produk",
+            )
+
+    with st.container(border=True):
+        st.subheader(f"Daftar produk ({len(filtered):,} item)".replace(",", "."))
+        cols = [
+            "product_uid",
+            "kode",
+            "kategori",
+            "sub_kategori",
+            "nama_barang",
+            "ukuran_cm",
+            "harga_jual",
+        ]
+        st.dataframe(
+            filtered[cols],
+            hide_index=True,
+            alt="Daftar produk katalog sesuai filter aktif",
+            column_config={
+                "product_uid": st.column_config.TextColumn("UID", width="small"),
+                "kode": st.column_config.TextColumn("Kode SKU"),
+                "kategori": st.column_config.TextColumn("Sheet", width="small"),
+                "sub_kategori": st.column_config.TextColumn("Kategori tabel"),
+                "nama_barang": st.column_config.TextColumn("Nama barang", width="large"),
+                "ukuran_cm": st.column_config.NumberColumn("Cm", format="%.1f"),
+                "harga_jual": st.column_config.NumberColumn("Harga jual", format="Rp%,d"),
+            },
         )
 
-with st.container(border=True):
-    st.subheader(f"Daftar produk ({len(filtered):,} item)".replace(",", "."))
-    cols = [
-        "product_uid",
-        "kode",
-        "kategori",
-        "sub_kategori",
-        "nama_barang",
-        "ukuran_cm",
-        "harga_jual",
-    ]
-    st.dataframe(
-        filtered[cols],
-        hide_index=True,
-        alt="Daftar produk katalog sesuai filter aktif",
-        column_config={
-            "product_uid": st.column_config.TextColumn("UID", width="small"),
-            "kode": st.column_config.TextColumn("Kode SKU"),
-            "kategori": st.column_config.TextColumn("Sheet", width="small"),
-            "sub_kategori": st.column_config.TextColumn("Kategori tabel"),
-            "nama_barang": st.column_config.TextColumn("Nama barang", width="large"),
-            "ukuran_cm": st.column_config.NumberColumn("Cm", format="%.1f"),
-            "harga_jual": st.column_config.NumberColumn("Harga jual", format="Rp%,d"),
-        },
-    )
+
+_render_catalog_explorer(df)
