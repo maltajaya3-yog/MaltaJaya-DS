@@ -96,7 +96,13 @@ class TestStreamlitDashboard(unittest.TestCase):
                         "pemasukan": 10000000,
                         "pengeluaran": 7000000,
                         "saldo_akhir": 3000000,
-                    }
+                    },
+                    {
+                        "bulan": "2026-11",
+                        "pemasukan": 8000000,
+                        "pengeluaran": 9000000,
+                        "saldo_akhir": 2000000,
+                    },
                 ]
             ),
         }
@@ -210,14 +216,14 @@ class TestStreamlitDashboard(unittest.TestCase):
             ["10 OKT SD 23 OKT 26"],
             ["NO", "NAMA", 10],
             [None, None, "M", "L", "T", "P"],
-            [1, "DONI", 1, 0, 0, 0],
+            [1, "KARYAWAN UJI", 1, 0, 0, 0],
         ]
         sheet2_rows = [
             [None, None, "STUDIO MALTA"],
             [None, None, "JL. GANJURAN"],
             [],
             [],
-            ["Nama :", "SUSTER LEONA", None, "Ganjuran,", 44981],
+            ["Nama :", "PELANGGAN UJI", None, "Ganjuran,", 44981],
             [None, "JAKARTA"],
             [],
             ["Banyak", "KODE", "NAMA BARANG", "HARGA", "JUMLAH (Rp)"],
@@ -350,6 +356,15 @@ class TestOwnerAccess(unittest.TestCase):
             os.environ.pop("DS_API_BASE_URL", None)
             self.assertEqual(api_base_url(), "https://api.example.com/api/v1")
 
+    def test_anonymous_allowed_reads_local_secret_safely(self) -> None:
+        from utils.app_access import anonymous_allowed
+
+        with mock.patch.dict(os.environ, {"DS_ALLOW_ANONYMOUS": ""}, clear=False):
+            with mock.patch("utils.app_access.st.secrets", {}):
+                self.assertFalse(anonymous_allowed())
+            with mock.patch("utils.app_access.st.secrets", {"backend": {"allow_anonymous": True}}):
+                self.assertTrue(anonymous_allowed())
+
     def test_no_material_icons_remain_in_ui(self) -> None:
         ui_files = [
             ROOT / "streamlit_app.py",
@@ -359,6 +374,13 @@ class TestOwnerAccess(unittest.TestCase):
         for path in ui_files:
             content = path.read_text(encoding="utf-8")
             self.assertNotIn(":material/", content, f"Icon still present in {path}")
+
+    def test_data_dictionary_reflects_clean_schema_and_masking_policy(self) -> None:
+        doc_text = (ROOT / "docs" / "data_dictionary.md").read_text(encoding="utf-8")
+        for obsolete in ("TMP-PTG", "TMP-SLB", "-DUP", "REVIEW_MISSING_KODE", "REVIEW_DUPLICATE_KODE"):
+            self.assertNotIn(obsolete, doc_text)
+        self.assertIn("Karyawan-XX", doc_text)
+        self.assertIn("/api/v1/ds/datasets/:key", doc_text)
 
 
 if __name__ == "__main__":
