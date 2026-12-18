@@ -9,7 +9,7 @@ Repositori **Data Science** untuk proyek Capstone **A26-CS197** (*Sistem Manajem
 UMKM kerajinan patung dan salib **Maltajaya** (Bantul) sebelumnya mencatat katalog produk, stok, nota penjualan, piutang sekitar 200 toko, absensi, payroll, dan kas secara terpisah di banyak file Excel dan nota manual. Modul Data Science dalam repositori ini bertugas untuk:
 
 1. **Membersihkan & menstandarkan data Excel operasional (`KENAN.xlsx`)** melalui pipeline data wrangling yang reproduksibel dan terdokumentasi ([data_dictionary.md](docs/data_dictionary.md)).
-2. **Menyediakan dasbor analitik interaktif (Streamlit)** bagi **Owner, Manajer, dan PIC UMKM** untuk memantau katalog produk (`PATUNG` & `SALIB`), audit kualitas data/kode SKU (`TMP-*` & `-DUP*`), rekap payroll & absensi, serta indikator piutang toko, mutasi stok, dan tren kas bulanan.
+2. **Menyediakan dasbor analitik interaktif (Streamlit)** bagi **Owner, Manajer, dan PIC UMKM** untuk memantau katalog produk (`PATUNG` & `SALIB`), audit kualitas harga/ukuran/operasional, rekap payroll & absensi, serta indikator piutang toko, mutasi stok, dan tren kas bulanan.
 3. **Mendukung integrasi ke aplikasi web tim Full-Stack** (Vite + React + Express + PostgreSQL) lewat mode semat (*embed*) di Streamlit Community Cloud.
 
 ---
@@ -30,9 +30,9 @@ UMKM kerajinan patung dan salib **Maltajaya** (Bantul) sebelumnya mencatat katal
 - **Analisis piutang toko** (`app_pages/analisis_piutang.py`) — Pertanyaan bisnis 1: peta risiko sisa piutang vs hari terlambat, umur piutang (belum jatuh tempo, 1–30, 31–60, > 60 hari), tabel prioritas penagihan, serta temuan dan rekomendasi.
 - **Penjualan & mutasi stok** (`app_pages/analisis_penjualan_stok.py`) — Pertanyaan bisnis 2: tren unit terjual per jenis, produksi (lolos QC) vs penjualan, jenis yang stoknya terkuras atau menumpuk, serta rekomendasi produksi.
 - **Tren kas bulanan** (`app_pages/analisis_kas.py`) — Pertanyaan bisnis 3: pemasukan, pengeluaran, saldo akhir, bulan defisit, serta rekomendasi pengelolaan kas.
-- **Grafik kategori** (`app_pages/kategori_produk.py`) — Grafik jumlah produk, status kelengkapan kode SKU, median harga, dan rentang ukuran berdasarkan 18 judul tabel (`PATUNG` & `SALIB`).
+- **Grafik kategori** (`app_pages/kategori_produk.py`) — Grafik jumlah produk, median harga, dan rentang ukuran berdasarkan judul tabel (`PATUNG` & `SALIB`).
 - **Eksplorasi katalog** (`app_pages/katalog_produk.py`) — Scatter plot ukuran vs harga serta pencarian seluruh SKU.
-- **Audit kualitas data** (`app_pages/kualitas_data.py`) — Audit duplikat `-DUP*`, temuan harga/ukuran, dan temuan audit payroll/nota.
+- **Audit kualitas data** (`app_pages/kualitas_data.py`) — Temuan anomali harga/ukuran dan temuan audit payroll/nota.
 - **Payroll, absensi & nota** (`app_pages/payroll_absensi.py`) — Rekap gaji 2 mingguan, tren kehadiran harian, dan studi kasus nota penjualan dengan **Mode Privasi** aktif secara default.
 - **Sumber data & kamus** (`app_pages/sumber_data_kamus.py`) — Unggah `KENAN Processed.xlsx` atau CSV per modul secara privat per sesi, plus tampilan kamus data.
 
@@ -159,7 +159,9 @@ Halaman **Analisis** di MaltaJaya-Frontend menyematkan dasbor ini lewat iframe d
    - **Repository:** `maltajaya3-yog/MaltaJaya-DS`
    - **Branch:** `main`
    - **Main file path:** `streamlit_app.py`
-3. Untuk sinkronisasi otomatis dari Google Sheets (`PATUNG`, `SALIB`, `Sheet1`, `Sheet2`), isi **Secrets** dengan blok `[gsheets]` (`webapp_url` + `api_token` dari Google Apps Script), atau biarkan kosong bila hanya memakai unggahan sesi manual, lalu klik **Deploy**.
+3. Isi **Secrets** dengan:
+   - `[gsheets]` (`webapp_url` + `api_token` dari Google Apps Script) untuk sinkronisasi katalog, absensi, payroll, dan nota; serta
+   - `[backend]` (`api_url = "https://<api-backend>/api/v1"`) untuk akses Owner & Manajer dan data transaksi piutang, mutasi stok, serta kas bulanan dari aplikasi web, lalu klik **Deploy**.
 
 ---
 

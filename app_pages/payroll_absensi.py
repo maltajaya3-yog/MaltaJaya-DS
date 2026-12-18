@@ -29,7 +29,7 @@ if privacy_on:
         color="green",
     )
 
-pot_cols = [c for c in ("pot_bon", "pot_sebrak_angsuran", "pot_dansos", "pot_telat") if c in df_pay_raw.columns]
+pot_cols = [c for c in ("pot_bon", "pot_sebrak_angsuran", "pot_dansos", "pot_lain", "pot_telat") if c in df_pay_raw.columns]
 total_kotor = float(df_pay_raw["jumlah_kotor"].sum()) if "jumlah_kotor" in df_pay_raw.columns else 0.0
 total_pot = float(df_pay_raw[pot_cols].fillna(0).sum().sum()) if pot_cols else 0.0
 total_bersih = float(df_pay_raw["total_terima"].sum()) if "total_terima" in df_pay_raw.columns else 0.0
@@ -145,6 +145,7 @@ def _render_payroll_tab(df_pay: pd.DataFrame) -> None:
                     "pot_bon": "Kasbon",
                     "pot_sebrak_angsuran": "Sebrak / Angsuran",
                     "pot_dansos": "Dana Sosial",
+                    "pot_lain": "Potongan Lain",
                     "pot_telat": "Keterlambatan",
                 }
                 pot_df = pd.DataFrame(
@@ -185,6 +186,7 @@ def _render_payroll_tab(df_pay: pd.DataFrame) -> None:
                 "pot_bon",
                 "pot_sebrak_angsuran",
                 "pot_dansos",
+                "pot_lain",
                 "pot_telat",
                 "total_terima_bulat",
             ]
@@ -204,6 +206,7 @@ def _render_payroll_tab(df_pay: pd.DataFrame) -> None:
                 "pot_bon": st.column_config.NumberColumn("Kasbon", format="Rp%,d"),
                 "pot_sebrak_angsuran": st.column_config.NumberColumn("Sebrak", format="Rp%,d"),
                 "pot_dansos": st.column_config.NumberColumn("Dansos", format="Rp%,d"),
+                "pot_lain": st.column_config.NumberColumn("Pot. lain", format="Rp%,d"),
                 "pot_telat": st.column_config.NumberColumn("Telat", format="Rp%,d"),
                 "total_terima_bulat": st.column_config.NumberColumn("Terima bersih", format="Rp%,d"),
             },

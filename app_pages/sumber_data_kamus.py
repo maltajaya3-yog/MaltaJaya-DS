@@ -3,6 +3,13 @@
 import pandas as pd
 import streamlit as st
 
+from utils.app_access import (
+    API_DATASETS,
+    SOURCE_LABEL as APP_SOURCE_LABEL,
+    anonymous_allowed,
+    api_base_url,
+    load_from_app,
+)
 from utils.data import get_master_produk
 from utils.gsheets_sync import (
     get_gsheets_config,
@@ -122,6 +129,32 @@ with tab_upload:
 with tab_status:
     if tab_status.open:
         with st.container(border=True):
+            st.subheader("Koneksi Backend Aplikasi (Owner & Manajer)")
+            be_url = api_base_url()
+            has_token = bool(st.session_state.get("ds_token"))
+            st.caption(
+                "Menyuplai dataset transaksi real (`piutang`, `mutasi_stok`, `kas_bulanan`) "
+                "saat dasbor dibuka dari menu Analisis data di aplikasi web Maltajaya."
+            )
+            if be_url:
+                st.badge(f"Endpoint terpasang: {be_url}", color="green")
+                if has_token:
+                    st.caption("Sesi saat ini memakai token Owner & Manajer dari aplikasi web.")
+                elif anonymous_allowed():
+                    st.caption("Mode akses anonim lokal (`DS_ALLOW_ANONYMOUS=1`) aktif; tanpa `?token=`.")
+            else:
+                st.info(
+                    "Endpoint backend belum diisi pada `[backend] api_url` di `.streamlit/secrets.toml` "
+                    "atau Secrets Streamlit Cloud."
+                )
+                with st.expander("Contoh format .streamlit/secrets.toml (Backend)"):
+                    st.code(
+                        '[backend]\n'
+                        'api_url = "https://maltajaya-neon-preview-api.vercel.app/api/v1"\n',
+                        language="toml",
+                    )
+
+        with st.container(border=True):
             st.subheader("Sinkronisasi live Google Sheets")
             spreadsheet_id, _, _, _ = get_gsheets_config()
             st.caption(
@@ -165,6 +198,8 @@ with tab_status:
             for key, spec in DATASET_SPECS.items():
                 if key in uploaded_ds:
                     df_d, src, is_missing = uploaded_ds[key], "Unggahan sesi", False
+                elif key in API_DATASETS and (df_app := load_from_app(key)) is not None:
+                    df_d, src, is_missing = df_app, APP_SOURCE_LABEL, False
                 elif key in live_ds:
                     df_d, src, is_missing = live_ds[key], "Google Sheets (live)", False
                 else:

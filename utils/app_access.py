@@ -34,10 +34,10 @@ class AccessError(Exception):
 
 def api_base_url() -> str:
     try:
-        url = st.secrets.get("backend", {}).get("api_url", "")
+        url = st.secrets.get("backend", {}).get("api_url", "") or st.secrets.get("MALTAJAYA_API_URL", "")
     except Exception:  # Tidak ada secrets.toml saat dijalankan lokal.
         url = ""
-    return (url or os.environ.get("DS_API_BASE_URL", "")).rstrip("/")
+    return (url or os.environ.get("DS_API_BASE_URL", "") or os.environ.get("MALTAJAYA_API_URL", "")).rstrip("/")
 
 
 def anonymous_allowed() -> bool:
@@ -53,11 +53,14 @@ def _get(path: str, token: str) -> dict:
         with urllib.request.urlopen(req, timeout=20) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as exc:
+        try:
+            raw_err = exc.read()
+            message = json.loads(raw_err).get("error", {}).get("message", "") if raw_err else ""
+        except Exception:
+            message = ""
+        finally:
+            exc.close()
         if exc.code in (401, 403):
-            try:
-                message = json.load(exc).get("error", {}).get("message", "")
-            except Exception:
-                message = ""
             raise AccessError(message or "Akses dasbor ditolak.") from None
         raise
 
@@ -77,19 +80,19 @@ def require_owner_access() -> None:
     if anonymous_allowed() and not token:
         return
     if not api_base_url():
-        st.error("Dasbor belum dihubungkan ke backend aplikasi (`[backend] api_url` di Secrets).", icon=":material/link_off:")
+        st.error("Dasbor belum dihubungkan ke backend aplikasi (`[backend] api_url` di Secrets).")
         st.stop()
     if not token:
-        st.info(f"Dasbor ini hanya untuk Owner & Manajer. {APP_HINT}", icon=":material/lock:")
+        st.info(f"Dasbor ini hanya untuk Owner & Manajer. {APP_HINT}")
         st.stop()
     try:
         _check_token(token, api_base_url())
     except AccessError as exc:
         st.session_state.pop("ds_token", None)
-        st.warning(f"{exc} {APP_HINT}", icon=":material/lock:")
+        st.warning(f"{exc} {APP_HINT}")
         st.stop()
     except Exception as exc:  # Backend tidur/putus.
-        st.error(f"Backend aplikasi belum bisa dihubungi ({type(exc).__name__}). Coba muat ulang sebentar lagi.", icon=":material/cloud_off:")
+        st.error(f"Backend aplikasi belum bisa dihubungi ({type(exc).__name__}). Coba muat ulang sebentar lagi.")
         st.stop()
 
 
@@ -112,9 +115,9 @@ def load_from_app(key: str) -> pd.DataFrame | None:
     try:
         df = _fetch(key, token, api_base_url())
     except AccessError:
-        st.warning(f"Sesi dasbor sudah kedaluwarsa. {APP_HINT}", icon=":material/lock_clock:")
+        st.warning(f"Sesi dasbor sudah kedaluwarsa. {APP_HINT}")
         return None
     except Exception as exc:
-        st.warning(f"Data aplikasi belum bisa dibaca ({type(exc).__name__}). Coba muat ulang sebentar lagi.", icon=":material/cloud_off:")
+        st.warning(f"Data aplikasi belum bisa dibaca ({type(exc).__name__}). Coba muat ulang sebentar lagi.")
         return None
     return None if df.empty else df
