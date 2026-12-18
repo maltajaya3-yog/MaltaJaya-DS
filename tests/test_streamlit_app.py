@@ -279,6 +279,11 @@ class _FakeBackend(BaseHTTPRequestHandler):
                      "sisa_piutang": "500000", "hari_lewat_tempo": 75, "status_piutang": "Menunggak",
                      "skor_risiko_ai": 0.8, "kategori_risiko": "Tinggi", "jatuh_tempo": "2026-10-01", "tanggal_nota": "2026-09-01"}]
             body, status = {"success": True, "data": {"dataset": "piutang", "rows": rows}}, 200
+        elif self.path.endswith("/ds/datasets/mutasi_stok"):
+            rows = [{"bulan": "2026-11", "kategori": "PATUNG", "sub_kategori": "PATUNG MARIA",
+                     "stok_masuk_qc": "20", "stok_keluar_nota": "15", "net_mutasi": "5",
+                     "estimasi_nilai_penjualan": "750000"}]
+            body, status = {"success": True, "data": {"dataset": "mutasi_stok", "rows": rows}}, 200
         elif "/ds/datasets/" in self.path:
             body, status = {"success": True, "data": {"rows": []}}, 200
         else:
@@ -304,7 +309,7 @@ class TestOwnerAccess(unittest.TestCase):
 
     def _run(self, token: str | None, page: str | None = None) -> AppTest:
         st.cache_data.clear()
-        with mock.patch.dict(os.environ, self.env):
+        with mock.patch("utils.app_access.st.secrets", {}), mock.patch.dict(os.environ, self.env):
             at = AppTest.from_file(APP_PATH, default_timeout=30)
             if token:
                 at.query_params["token"] = token
@@ -331,6 +336,29 @@ class TestOwnerAccess(unittest.TestCase):
         self.assertGreater(len(at.metric), 0)
         shown = " ".join(str(df.value.to_csv()) for df in at.dataframe)
         self.assertNotIn("Toko Uji", shown)
+
+    def test_owner_token_reads_mutasi_stok_and_backend_url_fallbacks(self) -> None:
+        from utils.app_access import api_base_url
+
+        at = self._run("token-owner", "app_pages/analisis_penjualan_stok.py")
+        self.assertFalse(at.exception)
+        self.assertGreater(len(at.metric), 0)
+
+        with mock.patch("utils.app_access.st.secrets", {}), mock.patch.dict(
+            os.environ, {"MALTAJAYA_API_URL": "https://api.example.com/api/v1/"}, clear=False
+        ):
+            os.environ.pop("DS_API_BASE_URL", None)
+            self.assertEqual(api_base_url(), "https://api.example.com/api/v1")
+
+    def test_no_material_icons_remain_in_ui(self) -> None:
+        ui_files = [
+            ROOT / "streamlit_app.py",
+            *(ROOT / "app_pages").glob("*.py"),
+            *(ROOT / "utils").glob("*.py"),
+        ]
+        for path in ui_files:
+            content = path.read_text(encoding="utf-8")
+            self.assertNotIn(":material/", content, f"Icon still present in {path}")
 
 
 if __name__ == "__main__":
