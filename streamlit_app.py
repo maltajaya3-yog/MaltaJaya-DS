@@ -6,7 +6,8 @@ import streamlit as st
 
 from utils.gsheets_sync import is_gsheets_configured, trigger_gsheets_sync
 
-LOGO_PATH = Path(__file__).resolve().parent / "logo" / "Full color.png"
+_SIDEBAR_LOGO = Path(__file__).resolve().parent / "logo" / "logo_sidebar.png"
+LOGO_PATH = _SIDEBAR_LOGO if _SIDEBAR_LOGO.exists() else Path(__file__).resolve().parent / "logo" / "Full color.png"
 
 st.set_page_config(
     page_title="Dasbor UMKM Maltajaya — A26-CS197",
@@ -105,7 +106,7 @@ with st.sidebar:
             if st.button("Sinkronkan Google Sheets", width="stretch"):
                 trigger_gsheets_sync()
                 st.rerun()
-            st.caption("Sync otomatis Google Sheets (60 dtk)")
+            st.caption("Sync otomatis Google Sheets (5 mnt)")
         st.caption("Capstone A26-CS197 — UMKM Maltajaya")
 
 if compact_param:

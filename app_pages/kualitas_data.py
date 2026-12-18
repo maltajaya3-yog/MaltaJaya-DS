@@ -74,14 +74,17 @@ tab_hu, tab_pn, tab_sum = st.tabs(
         "Harga & ukuran",
         "Payroll & nota",
         "Ringkasan katalog",
-    ]
+    ],
+    on_change="rerun",
 )
 
-with tab_hu:
+
+@st.fragment
+def _render_hu_tab(df_in: pd.DataFrame) -> None:
     with st.container(border=True):
         st.subheader("Distribusi temuan harga, nama, dan ukuran")
-        if not df_hu.empty and "issue_type" in df_hu.columns:
-            agg_hu = df_hu["issue_type"].value_counts().reset_index()
+        if not df_in.empty and "issue_type" in df_in.columns:
+            agg_hu = df_in["issue_type"].value_counts().reset_index()
             agg_hu.columns = ["issue_type", "jumlah"]
             chart_hu = (
                 alt.Chart(agg_hu)
@@ -100,10 +103,10 @@ with tab_hu:
 
             issue_pick = st.multiselect(
                 "Filter jenis temuan",
-                options=sorted(df_hu["issue_type"].dropna().unique().tolist()),
+                options=sorted(df_in["issue_type"].dropna().unique().tolist()),
                 placeholder="Semua jenis temuan",
             )
-            view_hu = df_hu[df_hu["issue_type"].isin(issue_pick)] if issue_pick else df_hu
+            view_hu = df_in[df_in["issue_type"].isin(issue_pick)] if issue_pick else df_in
             st.dataframe(
                 view_hu,
                 hide_index=True,
@@ -123,55 +126,62 @@ with tab_hu:
         else:
             st.info("Tidak ada temuan harga atau ukuran untuk filter aktif.")
 
-with tab_pn:
-    with st.container(border=True):
-        st.subheader("Temuan audit Sheet1 (payroll/absensi) & Sheet2 (nota)")
-        masked_pn = mask_dataframe(df_pn, privacy_on, {"nama_karyawan": "Karyawan"})
-        if privacy_on:
-            st.caption("Mode Privasi aktif: nama karyawan pada daftar temuan disamarkan.")
-        st.dataframe(
-            masked_pn,
-            hide_index=True,
-            alt="Daftar temuan formula #REF!, nilai negatif slip gaji, anomali absensi, dan isu nota",
-            column_config={
-                "source_sheet": st.column_config.TextColumn("Sheet"),
-                "cell_ref": st.column_config.TextColumn("Sel"),
-                "issue_type": st.column_config.TextColumn("Jenis temuan"),
-                "nama_karyawan": st.column_config.TextColumn("Karyawan"),
-                "nilai": st.column_config.TextColumn("Nilai"),
-                "formula": st.column_config.TextColumn("Formula"),
-                "detail": st.column_config.TextColumn("Keterangan"),
-            },
-        )
 
-with tab_sum:
-    with st.container(border=True):
-        st.subheader("Ringkasan katalog produk aktif")
-        if df_master.empty:
-            st.info("Data master produk belum dimuat.")
-        else:
-            cat_summary = (
-                df_master.groupby("kategori", as_index=False)
-                .agg(
-                    jumlah_produk=("product_uid", "count"),
-                    kategori_tabel=("sub_kategori", "nunique"),
-                    median_harga=("harga_jual", "median"),
-                )
-            )
-            cat_summary["Persentase (%)"] = (
-                cat_summary["jumlah_produk"] / max(1, len(df_master)) * 100
-            ).round(2)
+with tab_hu:
+    if tab_hu.open:
+        _render_hu_tab(df_hu)
+
+with tab_pn:
+    if tab_pn.open:
+        with st.container(border=True):
+            st.subheader("Temuan audit Sheet1 (payroll/absensi) & Sheet2 (nota)")
+            masked_pn = mask_dataframe(df_pn, privacy_on, {"nama_karyawan": "Karyawan"})
+            if privacy_on:
+                st.caption("Mode Privasi aktif: nama karyawan pada daftar temuan disamarkan.")
             st.dataframe(
-                cat_summary,
+                masked_pn,
                 hide_index=True,
-                alt="Ringkasan jumlah produk, kategori tabel, dan median harga per sheet",
+                alt="Daftar temuan formula #REF!, nilai negatif slip gaji, anomali absensi, dan isu nota",
                 column_config={
-                    "kategori": st.column_config.TextColumn("Sheet"),
-                    "jumlah_produk": st.column_config.NumberColumn("Jumlah produk", format="%,d"),
-                    "kategori_tabel": st.column_config.NumberColumn("Kategori tabel", format="%d"),
-                    "median_harga": st.column_config.NumberColumn("Median harga", format="Rp%,d"),
-                    "Persentase (%)": st.column_config.ProgressColumn(
-                        "Proporsi", min_value=0, max_value=100, format="%.2f%%"
-                    ),
+                    "source_sheet": st.column_config.TextColumn("Sheet"),
+                    "cell_ref": st.column_config.TextColumn("Sel"),
+                    "issue_type": st.column_config.TextColumn("Jenis temuan"),
+                    "nama_karyawan": st.column_config.TextColumn("Karyawan"),
+                    "nilai": st.column_config.TextColumn("Nilai"),
+                    "formula": st.column_config.TextColumn("Formula"),
+                    "detail": st.column_config.TextColumn("Keterangan"),
                 },
             )
+
+with tab_sum:
+    if tab_sum.open:
+        with st.container(border=True):
+            st.subheader("Ringkasan katalog produk aktif")
+            if df_master.empty:
+                st.info("Data master produk belum dimuat.")
+            else:
+                cat_summary = (
+                    df_master.groupby("kategori", as_index=False)
+                    .agg(
+                        jumlah_produk=("product_uid", "count"),
+                        kategori_tabel=("sub_kategori", "nunique"),
+                        median_harga=("harga_jual", "median"),
+                    )
+                )
+                cat_summary["Persentase (%)"] = (
+                    cat_summary["jumlah_produk"] / max(1, len(df_master)) * 100
+                ).round(2)
+                st.dataframe(
+                    cat_summary,
+                    hide_index=True,
+                    alt="Ringkasan jumlah produk, kategori tabel, dan median harga per sheet",
+                    column_config={
+                        "kategori": st.column_config.TextColumn("Sheet"),
+                        "jumlah_produk": st.column_config.NumberColumn("Jumlah produk", format="%,d"),
+                        "kategori_tabel": st.column_config.NumberColumn("Kategori tabel", format="%d"),
+                        "median_harga": st.column_config.NumberColumn("Median harga", format="Rp%,d"),
+                        "Persentase (%)": st.column_config.ProgressColumn(
+                            "Proporsi", min_value=0, max_value=100, format="%.2f%%"
+                        ),
+                    },
+                )
