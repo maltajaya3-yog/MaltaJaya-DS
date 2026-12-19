@@ -22,9 +22,6 @@ def umur_bucket(hari: float) -> str:
     return UMUR_ORDER[3]
 
 
-if not st.session_state.get("embed_mode", False):
-    st.caption("Pertanyaan bisnis 1 — toko mana yang piutangnya besar dan sudah lewat jatuh tempo?")
-
 df_raw, src, is_missing = get_dataset("piutang")
 render_source_banner(src, is_missing, context="Piutang per toko")
 if df_raw.empty:

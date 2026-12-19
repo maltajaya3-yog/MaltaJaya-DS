@@ -6,9 +6,6 @@ import streamlit as st
 from utils.data import format_rupiah, render_source_banner
 from utils.operational_data import get_dataset
 
-if not st.session_state.get("embed_mode", False):
-    st.caption("Pertanyaan bisnis 2 — bagaimana pola penjualan dan mutasi stok per jenis patung/salib?")
-
 df, src, is_missing = get_dataset("mutasi_stok")
 render_source_banner(src, is_missing, context="Mutasi stok & penjualan")
 if df.empty:

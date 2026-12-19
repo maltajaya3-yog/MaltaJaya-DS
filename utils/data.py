@@ -46,8 +46,8 @@ def render_source_banner(
     context: str = "",
     show_upload_cta: bool = True,
 ) -> None:
-    """Display the active real data source or prompt to upload real data."""
-    suffix = f" — {context}" if context else ""
+    """Prompt to upload real data when a dataset is not yet loaded."""
+    del source_label
     if is_missing:
         st.info(
             f"Data real untuk **{context or 'modul ini'}** belum dimuat. "
@@ -61,8 +61,6 @@ def render_source_banner(
                 key=btn_key,
             ):
                 st.switch_page("app_pages/sumber_data_kamus.py")
-    else:
-        st.badge(f"Sumber: {source_label}{suffix}", color="green")
 
 
 @st.cache_data(ttl="15m", max_entries=10)
