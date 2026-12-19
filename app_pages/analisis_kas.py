@@ -6,9 +6,6 @@ import streamlit as st
 from utils.data import format_rupiah, render_source_banner
 from utils.operational_data import get_dataset
 
-if not st.session_state.get("embed_mode", False):
-    st.caption("Pertanyaan bisnis 3 — bagaimana tren kas bulanan: pemasukan, pengeluaran, dan saldo?")
-
 df, src, is_missing = get_dataset("kas_bulanan")
 render_source_banner(src, is_missing, context="Kas bulanan")
 if df.empty:
